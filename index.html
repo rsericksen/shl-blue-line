@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blue Line</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">Blue Line</a>
+    <nav><a href="./">Player search</a></nav>
+  </header>
+  <main>
+    <h1>Find a player</h1>
+    <p class="muted">Search Simulation Hockey League players by name, or enter a portal player ID.</p>
+
+    <section class="card">
+      <label for="q" class="small muted">Player name or portal ID</label>
+      <input id="q" type="search" autocomplete="off" placeholder="e.g. Jagger Eriksson or 2435" autofocus>
+      <p id="status" class="small muted" aria-live="polite"></p>
+      <ul id="results" class="results"></ul>
+    </section>
+  </main>
+  <script type="module" src="js/search.js"></script>
+</body>
+</html>

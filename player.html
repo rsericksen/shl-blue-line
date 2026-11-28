@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Player · Blue Line</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">Blue Line</a>
+    <nav><a href="./">Player search</a></nav>
+  </header>
+  <main>
+    <p id="status" class="muted" aria-live="polite">Loading player…</p>
+
+    <div id="content" hidden>
+      <h1 id="name"></h1>
+      <p id="subtitle" class="muted"></p>
+
+      <section class="card">
+        <dl class="facts" id="facts"></dl>
+      </section>
+
+      <section class="card">
+        <h2>TPE projection</h2>
+        <div class="controls">
+          <div class="segmented" role="group" aria-label="Earn-rate scenario" id="scenarios"></div>
+          <div class="custom-rate" id="custom" hidden>
+            <label for="rate-range" class="small muted">TPE / season</label>
+            <input id="rate-range" type="range" min="0" max="400" step="5">
+            <input id="rate-number" type="number" min="0" max="1000" step="5" aria-label="TPE per season">
+          </div>
+        </div>
+        <p id="rate-note" class="small muted"></p>
+        <div class="chart-wrap" id="chart"></div>
+        <div class="chart-key" aria-hidden="true">
+          <span><svg viewBox="0 0 22 10"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>Actual</span>
+          <span><svg viewBox="0 0 22 10"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 5" stroke-linecap="round"/></svg>Projected</span>
+          <span><svg viewBox="0 0 22 10"><rect x="1" y="1" width="20" height="8" rx="2" fill="var(--accent-wash)" stroke="var(--accent-soft)"/></svg>Conservative to optimistic range</span>
+        </div>
+        <p id="footnote" class="small muted"></p>
+        <p id="unverified" class="notice" hidden>Regression rules in <code>config/rules.json</code> come from a 2021 announcement and have not been confirmed as current.</p>
+      </section>
+
+      <section class="card">
+        <h2>Season by season</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Season</th>
+                <th scope="col">Career yr</th>
+                <th scope="col">Regression</th>
+                <th scope="col">Lost</th>
+                <th scope="col">Earned</th>
+                <th scope="col">TPE</th>
+                <th scope="col">Range</th>
+              </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="js/player-page.js"></script>
+</body>
+</html>

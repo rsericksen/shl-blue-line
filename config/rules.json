@@ -1,0 +1,39 @@
+{
+  "_notes": [
+    "League rules used by the TPE projection. Edit here, not in code.",
+    "Regression schedule comes from a 2021 announcement and is NOT confirmed current.",
+    "Spot check (2026-11-28): S79 draftees grew ~0 in career season 10 and lost roughly 12%/15% in seasons 11/12 after normal earning, consistent with this table."
+  ],
+  "verified": false,
+  "startingTPE": 155,
+  "regression": {
+    "basis": "totalTPE",
+    "order": "regressThenEarn",
+    "schedule": [
+      { "fromCareerSeason": 10, "pct": 0.10 },
+      { "fromCareerSeason": 11, "pct": 0.12 },
+      { "fromCareerSeason": 12, "pct": 0.15 },
+      { "fromCareerSeason": 15, "pct": 0.18 },
+      { "fromCareerSeason": 16, "pct": 0.20 },
+      { "fromCareerSeason": 17, "pct": 0.22 },
+      { "fromCareerSeason": 19, "pct": 0.25 },
+      { "fromCareerSeason": 23, "pct": 0.30 }
+    ]
+  },
+  "autoRetireBelowTPE": 155,
+  "projection": {
+    "horizonCareerSeason": 22,
+    "regularSeasonGames": 66,
+    "recentSeasonsForRate": 3,
+    "minCompletedGainsForRecentRate": 2
+  },
+  "scenarios": {
+    "conservative": 0.75,
+    "average": 1.0,
+    "optimistic": 1.2
+  },
+  "data": {
+    "indexRatingsFirstSeason": 53,
+    "juniorAppliedCap": 425
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "shl-blue-line",
+  "private": true,
+  "type": "module",
+  "description": "Static site of Simulation Hockey League tools (TPE projection first).",
+  "scripts": {
+    "test": "node --test",
+    "project": "node scripts/project.mjs",
+    "build:index": "node scripts/build-search-index.mjs",
+    "serve": "python3 -m http.server 8000"
+  }
+}
