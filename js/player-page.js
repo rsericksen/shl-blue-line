@@ -1,6 +1,8 @@
 import { renderTpeChart } from './chart.js';
+import { outcomeIcon, renderOutlook } from './outlook.js';
 import { loadPlayerProjectionInput } from './player-data.js';
 import { projectScenarios } from './projection.js';
+import { setupTabs } from './tabs.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -8,8 +10,9 @@ const pct = (p) => `${Math.round(p * 100)}%`;
 const SCENARIO_LABELS = { conservative: 'Conservative', average: 'Average', optimistic: 'Optimistic', custom: 'Custom' };
 
 const pid = new URLSearchParams(location.search).get('pid');
-const state = { scenario: 'average', customRate: null };
+const state = { scenario: 'average', customRate: null, outlook: null };
 let ctx;
+const isVisible = (panelId) => !$(panelId).hidden;
 
 function fail(message) {
   $('status').textContent = message;
@@ -28,6 +31,24 @@ function fact(label, value, sub) {
   return div;
 }
 
+/** Outcome fact for the key-numbers strip, from the outlook summary. */
+function outcomeFact() {
+  const o = state.outlook;
+  if (!o) return fact('Projected outcome', '…', 'loading comps');
+  const { summary: s, labels: L } = o;
+  if (s.status === 'none') return fact('Projected outcome', '–', 'after an SHL season');
+  if (s.status === 'error' || !s.outcome) return fact('Projected outcome', '–', 'comp data unavailable');
+  const div = fact(s.status === 'final' ? 'Career outcome' : 'Projected outcome', '', s.status === 'final'
+    ? `${s.stage} SHL years`
+    : `SHL year ${s.stage} · ${Math.round((s.shares.star + s.shares.solid) * 100)}% Solid or better`);
+  const dd = div.querySelector('dd');
+  const v = document.createElement('span');
+  v.className = 'pill-value';
+  v.append(outcomeIcon(s.outcome, L), L[s.outcome]);
+  dd.prepend(v);
+  return div;
+}
+
 function selected(scenarios) {
   return scenarios[state.scenario] ?? scenarios.average;
 }
@@ -38,6 +59,7 @@ function renderRetired() {
   $('facts').replaceChildren(
     fact('Final TPE', fmt(player.totalTPE)),
     fact('Drafted', `S${player.draftSeason}`),
+    outcomeFact(),
   );
   document.querySelector('.controls').hidden = true;
   document.querySelector('.chart-key').hidden = true;
@@ -48,7 +70,7 @@ function renderRetired() {
   const peak = rows.reduce((b, r) => (r.tpe > b.tpe ? r : b), rows[0]);
   $('facts').append(fact('Peak applied TPE', fmt(peak.tpe), `S${peak.season}`));
   $('rate-note').textContent = 'Retired player: SHL history only, no projection.';
-  renderTpeChart($('chart'), rows, {
+  if (isVisible('panel-projection')) renderTpeChart($('chart'), rows, {
     ariaLabel: `${player.name} TPE by season. Table below.`,
     peak,
     describe: (p) => [[fmt(p.tpe), 'applied TPE']],
@@ -87,6 +109,7 @@ function render() {
       sel.autoRetireSeason ? `below ${rules.autoRetireBelowTPE} TPE after regression` : `${fmt(sel.rows.at(-1).tpe)} TPE, no forced retirement`,
     ),
   );
+  facts.insertBefore(outcomeFact(), facts.children[2]);
 
   // Scenario buttons
   const seg = $('scenarios');
@@ -104,9 +127,18 @@ function render() {
   $('rate-range').value = cr;
   $('rate-number').value = cr;
 
+  const er = rules.earnRate;
+  const capNote = earn.capped ? ` Capped at ${er.maxSeasonRate}, about the most any player sustains (observed ${fmt(earn.rawRate)}).` : '';
   $('rate-note').textContent = earn.method === 'recent'
-    ? `Base rate ${fmt(earn.rate)} TPE/season: mean of the last ${earn.samples.length} completed SHL seasons, with regression added back.`
-    : `Base rate ${fmt(earn.rate)} TPE/season: career average since S${input.firstSeason} (${fmt(player.totalTPE)} total from a ${rules.startingTPE} start). Junior seasons are not used directly because SMJHL applied TPE is capped at ${rules.data.juniorAppliedCap}.`;
+    ? `Base rate ${fmt(earn.rate)} TPE/season: mean of the last ${earn.samples.length} completed SHL seasons, with regression added back.${capNote}`
+    : `Base rate ${fmt(earn.rate)} TPE/season: ${fmt(player.totalTPE - rules.startingTPE)} TPE earned over about ${earn.seasonsElapsed.toFixed(1)} seasons `
+      + `(${fmt(earn.rawRate)}/season), blended with the league-typical ${er.typicalSeasonRate}/season since there are fewer than 2 completed SHL seasons to go on. `
+      + `Scenario rates are capped at ${er.maxSeasonRate}.${capNote}`;
+  const overRecord = sel.peak.kind !== 'actual' && sel.peak.tpe > rules.records.maxPeakTPE;
+  $('record-warning').hidden = !overRecord;
+  $('record-warning').textContent = overRecord
+    ? `This projected peak (${fmt(sel.peak.tpe)}) is above the highest peak any SHL player has reached since S53 (${fmt(rules.records.maxPeakTPE)}). Treat it as unrealistic.`
+    : '';
 
   // Chart points
   const highBy = Object.fromEntries(high.rows.map((r) => [r.season, r.tpe]));
@@ -120,7 +152,8 @@ function render() {
   const lastActual = points.filter((p) => p.kind === 'actual').at(-1);
   if (lastActual) { lastActual.low = lastActual.tpe; lastActual.high = lastActual.tpe; }
 
-  renderTpeChart($('chart'), points, {
+  // A hidden panel has no width to measure; the chart draws when its tab opens.
+  if (isVisible('panel-projection')) renderTpeChart($('chart'), points, {
     ariaLabel: `${player.name} TPE by season, actual and projected. Table below.`,
     regressionStart: sel.regressionStartSeason,
     peak: sel.peak,
@@ -199,12 +232,34 @@ async function main() {
 
   $('rate-range').addEventListener('input', (e) => setCustomRate(e.target.value));
   $('rate-number').addEventListener('change', (e) => setCustomRate(e.target.value));
+
+  // The outlook loads once (comp data is large); the strip shows its outcome on any tab.
+  let outlookPromise = null;
+  const ensureOutlook = () => {
+    outlookPromise ??= renderOutlook($('outlook'), { player, shlIndexID: ctx.shlIndexID }).then((o) => {
+      state.outlook = o;
+      render();
+      return o;
+    });
+    return outlookPromise;
+  };
+  const drawOutlook = () => ensureOutlook().then((o) => { if (isVisible('panel-outlook')) o.draw(); });
+
   let resizeTimer;
-  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
+  addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { render(); if (isVisible('panel-outlook')) drawOutlook(); }, 150);
+  });
 
   $('status').hidden = true;
   $('content').hidden = false;
   render();
+  setupTabs($('tabs'), {
+    defaultTab: 'outlook',
+    storageKey: 'blue-line:player-tab',
+    onShow: (id) => (id === 'outlook' ? drawOutlook() : render()),
+  });
+  ensureOutlook(); // fills the strip even when the page opens on another tab
 }
 
 main();

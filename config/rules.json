@@ -21,6 +21,14 @@
     ]
   },
   "autoRetireBelowTPE": 155,
+  "earnRate": {
+    "_notes": "Measured 2026-11-28 from SHL index history (S54+, regression-adjusted season gains, career years 3-12) and portal creation dates.",
+    "typicalSeasonRate": 150,
+    "priorWeightSeasons": 1,
+    "maxSeasonRate": 250,
+    "daysPerSeason": 64
+  },
+  "records": { "maxPeakTPE": 2642 },
   "projection": {
     "horizonCareerSeason": 22,
     "regularSeasonGames": 66,

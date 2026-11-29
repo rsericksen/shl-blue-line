@@ -34,7 +34,7 @@ export function regressionStartSeason(draftSeason, rules) {
  * enough exist; otherwise falls back to a career average from the portal total.
  */
 export function estimateEarnRate(
-  { history, currentSeason, currentTotal, draftSeason, firstSeason, elapsedFraction = 0.5 },
+  { history, currentSeason, currentTotal, draftSeason, firstSeason, elapsedFraction = 0.5, creationDate, now },
   rules,
 ) {
   const p = rules.projection;
@@ -54,17 +54,42 @@ export function estimateEarnRate(
   if (gains.length >= p.minCompletedGainsForRecentRate) {
     const recent = gains.slice(-p.recentSeasonsForRate);
     const rate = recent.reduce((s, g) => s + g.gain, 0) / recent.length;
-    return { rate: Math.round(rate), method: 'recent', samples: recent };
+    return {
+      rate: Math.round(Math.min(Math.max(rate, 0), rules.earnRate.maxSeasonRate)),
+      method: 'recent',
+      samples: recent,
+      rawRate: Math.round(rate),
+      capped: rate > rules.earnRate.maxSeasonRate,
+    };
   }
 
-  const seasonsElapsed = Math.max(currentSeason - firstSeason + elapsedFraction, 0.5);
-  const rate = (currentTotal - rules.startingTPE) / seasonsElapsed;
+  // Career average. Time elapsed is the longer of the season-based estimate and the
+  // time since the portal account was created: a new player's first weeks hold
+  // one-time TPE, and dividing by a fraction of a season inflates the rate.
+  const er = rules.earnRate;
+  const bySeason = currentSeason - firstSeason + elapsedFraction;
+  const byCreation = creationDate && now
+    ? (new Date(now) - new Date(creationDate)) / 86400000 / er.daysPerSeason
+    : 0;
+  const seasonsElapsed = Math.max(bySeason, byCreation, 0.25);
+  const rawRate = Math.max(0, (currentTotal - rules.startingTPE) / seasonsElapsed);
+  // Blend toward the league-typical rate; little history means mostly typical.
+  const w = seasonsElapsed;
+  const k = er.priorWeightSeasons;
+  const blended = (rawRate * w + er.typicalSeasonRate * k) / (w + k);
   return {
-    rate: Math.max(0, Math.round(rate)),
+    rate: Math.round(Math.min(blended, er.maxSeasonRate)),
     method: 'career',
     samples: gains,
     seasonsElapsed,
+    rawRate: Math.round(rawRate),
+    capped: blended > er.maxSeasonRate,
   };
+}
+
+/** Scenario rates never exceed the realistic per-season maximum. */
+export function scenarioRate(baseRate, multiplier, rules) {
+  return Math.min(Math.round(baseRate * multiplier), rules.earnRate.maxSeasonRate);
 }
 
 /**
@@ -136,7 +161,7 @@ export function projectCareer(
 export function projectScenarios(input, baseRate, rules, customRate) {
   const out = {};
   for (const [name, mult] of Object.entries(rules.scenarios)) {
-    const rate = Math.round(baseRate * mult);
+    const rate = scenarioRate(baseRate, mult, rules);
     out[name] = { rate, ...projectCareer({ ...input, rate }, rules) };
   }
   if (customRate != null) {

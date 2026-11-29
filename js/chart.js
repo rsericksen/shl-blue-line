@@ -164,3 +164,180 @@ export function renderTpeChart(container, points, opts) {
     if (e.key === 'ArrowLeft') { show(Math.max(focusIndex - 1, 0)); e.preventDefault(); }
   });
 }
+
+// ---- Small shared pieces for the outlook charts ----
+
+function frame(container, { height, left = 40, right = 16, top = 16, bottom = 40 }) {
+  container.replaceChildren();
+  const width = Math.max(container.clientWidth, 280);
+  const svg = el('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img' }, container);
+  const m = { left, right, top, bottom };
+  return { svg, width, height, m, iw: width - m.left - m.right, ih: height - m.top - m.bottom };
+}
+
+function percentAxis(f, y, step = 25) {
+  for (let v = 0; v <= 100; v += step) {
+    el('line', { x1: f.m.left, x2: f.width - f.m.right, y1: y(v), y2: y(v), stroke: v === 0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1 }, f.svg);
+    const t = el('text', { x: f.m.left - 8, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: 'var(--text-2)' }, f.svg);
+    t.textContent = String(v);
+  }
+}
+
+function makeTooltip(container) {
+  const tip = document.createElement('div');
+  tip.className = 'tooltip';
+  tip.hidden = true;
+  container.appendChild(tip);
+  return {
+    show(anchorX, anchorY, title, rows, scale) {
+      tip.replaceChildren();
+      const t = document.createElement('div'); t.className = 'tt-title'; t.textContent = title; tip.appendChild(t);
+      for (const [value, label, key] of rows) {
+        const row = document.createElement('div'); row.className = 'tt-row';
+        const l = document.createElement('span');
+        if (key) {
+          const k = document.createElement('i'); k.className = 'tt-key'; k.style.background = key; l.appendChild(k);
+        }
+        l.append(label);
+        const v = document.createElement('strong'); v.textContent = value;
+        row.append(v, l); tip.appendChild(row);
+      }
+      tip.hidden = false;
+      let left = anchorX * scale + 12;
+      if (left + tip.offsetWidth > container.clientWidth) left = anchorX * scale - tip.offsetWidth - 12;
+      tip.style.left = `${Math.max(left, 0)}px`;
+      tip.style.top = `${Math.max(anchorY * scale - tip.offsetHeight - 8, 0)}px`;
+    },
+    hide() { tip.hidden = true; },
+  };
+}
+
+/**
+ * Columns on a 0-100 scale. bars: [{label, sublabel, value|null, title, rows}]
+ * A null value draws a hollow placeholder ("not enough games").
+ */
+export function renderPercentileColumns(container, bars, opts = {}) {
+  const f = frame(container, { height: opts.height ?? 220 });
+  f.svg.setAttribute('aria-label', opts.ariaLabel ?? 'Percentile by season');
+  const y = (v) => f.m.top + f.ih - (v / 100) * f.ih;
+  percentAxis(f, y);
+  const band = f.iw / bars.length;
+  const bw = Math.min(24, band * 0.6);
+  const tip = makeTooltip(container);
+  // Thin axis labels and drop value labels when columns get narrow; tooltips keep every value.
+  const labelEvery = Math.ceil(34 / band);
+  const showValues = band >= 24;
+  bars.forEach((b, i) => {
+    const showLabel = i % labelEvery === 0 || i === bars.length - 1 && band * ((bars.length - 1) % labelEvery) >= 34;
+    const cx = f.m.left + band * (i + 0.5);
+    if (b.value != null) {
+      const h = Math.max((b.value / 100) * f.ih, 1);
+      const top = f.m.top + f.ih - h;
+      const r = Math.min(4, h);
+      // Rounded data end, square at the baseline.
+      el('path', {
+        d: `M${cx - bw / 2},${f.m.top + f.ih}V${top + r}Q${cx - bw / 2},${top} ${cx - bw / 2 + r},${top}H${cx + bw / 2 - r}Q${cx + bw / 2},${top} ${cx + bw / 2},${top + r}V${f.m.top + f.ih}Z`,
+        fill: 'var(--accent)',
+        'fill-opacity': b.partial ? 0.4 : 1,
+      }, f.svg);
+      if (showValues) {
+        const t = el('text', { x: cx, y: top - 6, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--text)' }, f.svg);
+        t.textContent = String(Math.round(b.value));
+      }
+    } else {
+      el('rect', { x: cx - bw / 2, y: f.m.top + f.ih - 8, width: bw, height: 8, rx: 2, fill: 'none', stroke: 'var(--axis)', 'stroke-dasharray': '2 2' }, f.svg);
+    }
+    if (showLabel) {
+      const l1 = el('text', { x: cx, y: f.height - 22, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--text-2)' }, f.svg);
+      l1.textContent = b.label;
+      if (b.sublabel) {
+        const l2 = el('text', { x: cx, y: f.height - 6, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--text-2)' }, f.svg);
+        l2.textContent = b.sublabel;
+      }
+    }
+    const hit = el('rect', { x: cx - band / 2, y: f.m.top, width: band, height: f.ih, fill: 'transparent', tabindex: 0 }, f.svg);
+    const show = () => tip.show(cx, b.value != null ? y(b.value) : f.m.top + f.ih, b.title, b.rows, container.clientWidth / f.width);
+    hit.addEventListener('pointerenter', show);
+    hit.addEventListener('focus', show);
+    hit.addEventListener('pointerleave', tip.hide);
+    hit.addEventListener('blur', tip.hide);
+  });
+}
+
+/**
+ * Lines on a 0-100 % scale. x: [{label, sublabel}], series: [{name, color, values: [0..1|null]}]
+ * Direct end labels plus crosshair tooltip.
+ */
+export function renderProbabilityLines(container, xs, series, opts = {}) {
+  const f = frame(container, { height: opts.height ?? 220, right: 96 });
+  f.svg.setAttribute('aria-label', opts.ariaLabel ?? 'Outcome probability by season');
+  const y = (v) => f.m.top + f.ih - (v / 100) * f.ih;
+  percentAxis(f, y);
+  const x = (i) => f.m.left + (xs.length === 1 ? f.iw / 2 : (i / (xs.length - 1)) * f.iw);
+  const gap = xs.length > 1 ? f.iw / (xs.length - 1) : f.iw;
+  const labelEvery = Math.ceil(34 / gap);
+  const dots = gap >= 14; // markers only when points are spread out
+  xs.forEach((p, i) => {
+    if (i % labelEvery !== 0 && !(i === xs.length - 1 && gap * ((xs.length - 1) % labelEvery) >= 34)) return;
+    const l1 = el('text', { x: x(i), y: f.height - 22, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--text-2)' }, f.svg);
+    l1.textContent = p.label;
+    if (p.sublabel) {
+      const l2 = el('text', { x: x(i), y: f.height - 6, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--text-2)' }, f.svg);
+      l2.textContent = p.sublabel;
+    }
+  });
+  const ends = [];
+  for (const s of series) {
+    const pts = s.values.map((v, i) => (v == null ? null : [x(i), y(v * 100)]));
+    let d = '';
+    pts.forEach((p, i) => { if (p) d += `${d && pts[i - 1] ? 'L' : 'M'}${p[0]},${p[1]}`; });
+    el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, f.svg);
+    if (dots) pts.forEach((p) => { if (p) el('circle', { cx: p[0], cy: p[1], r: 4, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2 }, f.svg); });
+    const lastIdx = s.values.findLastIndex((v) => v != null);
+    if (lastIdx >= 0) ends.push({ s, x: x(lastIdx), y: y(s.values[lastIdx] * 100), v: s.values[lastIdx] });
+  }
+  // End labels; when two collide, place them on opposite sides of their midpoint.
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) {
+    if (ends[i].y - ends[i - 1].y < 16) {
+      const mid = (ends[i].y + ends[i - 1].y) / 2;
+      ends[i - 1].ly = mid - 8; ends[i].ly = mid + 8;
+    }
+  }
+  // Keep labels above the baseline so they never sit on the x-axis labels.
+  const floor = y(0) - 4;
+  for (let i = ends.length - 1; i >= 0; i--) {
+    const limit = i === ends.length - 1 ? floor : (ends[i + 1].ly ?? ends[i + 1].y) - 16;
+    if ((ends[i].ly ?? ends[i].y) > limit) ends[i].ly = limit;
+  }
+  for (const e of ends) {
+    const t = el('text', { x: e.x + 10, y: (e.ly ?? e.y) + 4, 'font-size': 12, fill: 'var(--text)' }, f.svg);
+    t.textContent = `${e.s.name} ${Math.round(e.v * 100)}%`;
+  }
+
+  const tip = makeTooltip(container);
+  const cross = el('line', { y1: f.m.top, y2: f.m.top + f.ih, stroke: 'var(--axis)', 'stroke-width': 1, visibility: 'hidden' }, f.svg);
+  const hit = el('rect', { x: f.m.left - 12, y: f.m.top, width: f.iw + 24, height: f.ih, fill: 'transparent', tabindex: 0 }, f.svg);
+  let idx = xs.length - 1;
+  const show = (i) => {
+    idx = i;
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    const rows = series.map((s) => [s.values[i] == null ? '–' : `${Math.round(s.values[i] * 100)}%`, s.name, s.color]);
+    tip.show(x(i), f.m.top + 10, opts.title?.(i) ?? xs[i].label, rows, container.clientWidth / f.width);
+  };
+  const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.hide(); };
+  hit.addEventListener('pointermove', (e) => {
+    const r = f.svg.getBoundingClientRect();
+    const sx = ((e.clientX - r.left) / r.width) * f.width;
+    let best = 0;
+    xs.forEach((_, i) => { if (Math.abs(x(i) - sx) < Math.abs(x(best) - sx)) best = i; });
+    show(best);
+  });
+  hit.addEventListener('pointerleave', hide);
+  hit.addEventListener('focus', () => show(idx));
+  hit.addEventListener('blur', hide);
+  hit.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { show(Math.min(idx + 1, xs.length - 1)); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { show(Math.max(idx - 1, 0)); e.preventDefault(); }
+  });
+}

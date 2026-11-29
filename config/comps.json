@@ -1,0 +1,36 @@
+{
+  "_notes": [
+    "Comp engine settings. Percentiles are within league, season and position group (F, D, G),",
+    "among players with at least minGpShare of that season's max games played.",
+    "Outcome thresholds were picked from the real distribution of completed SHL careers (2026-11-28):",
+    "forwards' second-best-season points/GP percentile: median ~51, 80th pct ~89, 90th ~95.",
+    "About 30% of completed SHL careers last 1-3 seasons (mostly inactive owners)."
+  ],
+  "minGpShare": 0.25,
+  "features": {
+    "skater": { "g": 1.5, "a": 1.5, "shots": 1, "toi": 1, "hits": 0.75, "blocks": 0.75, "pim": 0.5, "pm": 0.5 },
+    "goalie": { "svpct": 2, "gaa": 1, "wpg": 0.75, "gpShare": 0.75 },
+    "shlOnly": { "tpe": 1.5 }
+  },
+  "latestSeasonWeight": 2,
+  "minOverlapShare": 0.5,
+  "outcomes": {
+    "order": ["star", "solid", "average", "depth", "short", "developing"],
+    "labels": {
+      "star": "Star",
+      "solid": "Solid",
+      "average": "Average",
+      "depth": "Depth",
+      "short": "Short career",
+      "developing": "Developing"
+    },
+    "productionThresholds": { "star": 90, "solid": 70, "average": 40 },
+    "shortCareer": { "shlSeasons": 4, "nhlGames": 200 },
+    "establishedAfterSeasons": { "shl": 7, "nhl": 5 }
+  },
+  "projectedLabel": { "starShare": 0.4, "solidPlusShare": 0.5, "averagePlusShare": 0.5 },
+  "shlCompsFromSeason": 53,
+  "nhlCompsFromSeason": 2005,
+  "neighbors": 30,
+  "showComps": 5
+}

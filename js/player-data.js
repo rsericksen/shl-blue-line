@@ -52,6 +52,8 @@ export async function loadPlayerProjectionInput(pid, rules) {
     draftSeason: player.draftSeason,
     firstSeason,
     elapsedFraction,
+    creationDate: player.creationDate,
+    now: new Date().toISOString(),
   };
   const earn = estimateEarnRate(input, rules);
 

@@ -61,7 +61,43 @@ test('career earn rate is used when SHL history is too short', () => {
     rules,
   );
   assert.equal(earn.method, 'career');
-  assert.equal(earn.rate, Math.round((1203 - 155) / 5.25));
+  // 1048 TPE over 5.25 seasons = 199.6, blended with 1 season of the typical 150.
+  assert.equal(earn.rawRate, 200);
+  assert.equal(earn.rate, Math.round(((1048 / 5.25) * 5.25 + 150) / 6.25));
+});
+
+test('brand-new player: creation date sets elapsed time, rate stays realistic', () => {
+  // Wallace Grommet (pid 2903): created 2026-09-05, 392 TPE on 2026-11-28, S91 26% played.
+  // The old formula divided 237 TPE by half a season = 474/season and projected 4,000+.
+  const input = {
+    history: [],
+    currentSeason: 91,
+    currentTotal: 392,
+    draftSeason: 91,
+    firstSeason: 91,
+    elapsedFraction: 0.26,
+    creationDate: '2026-09-05T00:38:57.000Z',
+    now: '2026-11-28T12:00:00.000Z',
+  };
+  const earn = estimateEarnRate(input, rules);
+  assert.ok(Math.abs(earn.seasonsElapsed - 84.47 / 64) < 0.01);
+  assert.ok(earn.rate > 140 && earn.rate < 200, `rate ${earn.rate}`);
+  const s = projectScenarios(input, earn.rate, rules);
+  for (const sc of Object.values(s)) {
+    assert.ok(sc.rate <= rules.earnRate.maxSeasonRate);
+    assert.ok(sc.peak.tpe <= rules.records.maxPeakTPE, `${sc.peak.tpe}`);
+  }
+});
+
+test('rates are capped at the realistic maximum', () => {
+  const earn = estimateEarnRate(
+    { history: [], currentSeason: 91, currentTotal: 2000, draftSeason: 89, firstSeason: 89, elapsedFraction: 0.5 },
+    rules,
+  );
+  assert.equal(earn.capped, true);
+  assert.equal(earn.rate, rules.earnRate.maxSeasonRate);
+  const s = projectScenarios({ history: [], currentSeason: 91, currentTotal: 500, draftSeason: 90 }, 240, rules);
+  assert.equal(s.optimistic.rate, rules.earnRate.maxSeasonRate); // 288 capped
 });
 
 test('projection regresses then earns each season and finds the peak', () => {
