@@ -1,9 +1,15 @@
-name: Refresh search index
+name: Refresh data
 
 on:
   schedule:
-    - cron: "17 9 * * *" # daily, 09:17 UTC
+    - cron: "17 9 * * *"  # daily, 09:17 UTC: search index + current SHL season
+    - cron: "40 10 15 7 *" # July 15: NHL history (after the NHL season)
   workflow_dispatch:
+    inputs:
+      nhl:
+        description: "Also rebuild NHL history"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -18,12 +24,15 @@ jobs:
           node-version: 22
       - run: npm test
       - run: node scripts/build-search-index.mjs
+      - run: node scripts/build-shl-history.mjs
+      - if: github.event.schedule == '40 10 15 7 *' || inputs.nhl
+        run: node scripts/build-nhl-history.mjs
       - name: Commit if changed
         run: |
-          # Commits about daily (TPE moves daily in season). Moves to shl-data later.
-          if git diff --quiet -- data/search-index.json; then exit 0; fi
+          # Commits about daily (stats/TPE move daily in season). Moves to shl-data later.
+          if git diff --quiet -- data; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
-          git add data/search-index.json
-          git commit -m "Refresh search index"
+          git add data
+          git commit -m "Refresh data"
           git push
