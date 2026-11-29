@@ -80,3 +80,52 @@ test('franchise leaders come from per-franchise totals', () => {
   assert.deepEqual(L.p.map((x) => [x.name, x.value]), [['One', 70], ['Two', 20]]);
   assert.deepEqual(L.w.map((x) => [x.name, x.value]), [['G', 30]]);
 });
+
+import { franchiseTrophies, playoffRuns, seasonPlayoffText } from '../js/team-model.js';
+
+const series = (a, aw, b, bw) => ({ team1: { id: a, abbr: `T${a}`, wins: aw }, team2: { id: b, abbr: `T${b}`, wins: bw } });
+
+test('playoff runs: champion, finalist and eliminations', () => {
+  const bracket = [
+    [series(1, 4, 4, 1), series(2, 3, 3, 4)],
+    [series(1, 2, 3, 4)],
+  ];
+  const { runs, rounds } = playoffRuns(bracket);
+  assert.equal(rounds, 2);
+  assert.deepEqual([runs.get(3).champion, runs.get(3).seriesWon, runs.get(3).round], [true, 2, 2]);
+  assert.deepEqual([runs.get(1).champion, runs.get(1).finalist, runs.get(1).eliminatedBy], [false, true, 'T3']);
+  assert.deepEqual([runs.get(2).round, runs.get(2).finalist, runs.get(2).eliminatedBy], [1, false, 'T3']);
+  assert.equal(runs.has(9), false);
+});
+
+test('an in-progress bracket crowns no one and knows the final is later', () => {
+  // Round 2 of 4 under way: listed rounds are not the final.
+  const bracket = [[series(1, 4, 2, 0), series(3, 4, 4, 2)], [series(1, 2, 3, 1)]];
+  const { runs, rounds } = playoffRuns(bracket, { complete: false, totalRounds: 4 });
+  assert.equal(rounds, 4);
+  assert.equal(runs.get(1).finalist, false);
+  assert.equal(runs.get(1).champion, false);
+  assert.equal(runs.get(1).lastSeries.decided, false);
+  assert.equal(runs.get(2).eliminatedBy, 'T1'); // round 1 is finished
+});
+
+test('trophy case and playoff text from history rows', () => {
+  const rows = [
+    { season: 88, tid: 5, pos: 1, po: 4, pow: 4, champ: 1, rounds: 4, opp: 'MIN', sw: 4, sl: 2 },
+    { season: 89, tid: 5, pos: 3, po: 4, pow: 3, champ: 0, rounds: 4, opp: 'TOR', sw: 1, sl: 4 },
+    { season: 90, tid: 5, pos: 9, po: 2, pow: 1, champ: 0, rounds: 4, opp: 'NEW', sw: 3, sl: 4 },
+    { season: 91, tid: 5, pos: 12, po: 0, pow: 0, champ: 0, rounds: 4, opp: null },
+    { season: 88, tid: 6, pos: 2, po: 0, pow: 0, champ: 0, rounds: 4, opp: null },
+  ];
+  const t = franchiseTrophies(rows, 5);
+  assert.deepEqual(t.championships, [88]);
+  assert.deepEqual(t.finals, [88, 89]);
+  assert.equal(t.playoffs, 3);
+  assert.equal(t.seriesWon, 8);
+  assert.deepEqual(t.firstPlace, [88]);
+  assert.equal(seasonPlayoffText(rows[0], 91), 'Won the Challenge Cup · beat MIN 4–2');
+  assert.equal(seasonPlayoffText(rows[1], 91), 'Lost in final to TOR 1–4');
+  assert.equal(seasonPlayoffText(rows[2], 91), 'Lost in round 2 to NEW 3–4');
+  assert.equal(seasonPlayoffText(rows[3], 91), 'Season in progress');
+  assert.equal(seasonPlayoffText({ ...rows[3], season: 80 }, 91), 'Missed playoffs');
+});

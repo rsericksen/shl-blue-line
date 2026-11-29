@@ -5,7 +5,9 @@ import { divergingStep, renderLineChart } from './chart.js';
 import { careerTotals } from './milestones.js';
 import { setupTabs } from './tabs.js';
 import { loadTeamHistory } from './team-history.js';
-import { franchiseLeaders, franchiseSeasons, playerGrid, seasonTrend, teamContexts, teamTiles } from './team-model.js';
+import {
+  franchiseLeaders, franchiseSeasons, franchiseTrophies, playerGrid, seasonPlayoffText, seasonTrend, teamContexts, teamTiles,
+} from './team-model.js';
 
 window.__blueLineStarted = true;
 const INDEX = 'https://index.simulationhockey.com/api/v1';
@@ -121,10 +123,60 @@ function renderHeader(st) {
     fact('Record', `${st.w}-${st.l}-${st.otl}`, `${st.gp} games`),
     fact('Points', String(st.pts), `${(pct * 100).toFixed(1)}% of possible`),
     fact('League rank', `${ord(st.pos)}`, `of ${st.teams} teams`),
-    fact('Goals for', String(st.gf), `${(st.gf / st.gp).toFixed(2)} per game`),
-    fact('Goals against', String(st.ga), `${(st.ga / st.gp).toFixed(2)} per game`),
+    fact('Goals for–against', `${st.gf}–${st.ga}`, `${(st.gf / st.gp).toFixed(2)}–${(st.ga / st.gp).toFixed(2)} per game`),
     fact('Goal differential', `${diff > 0 ? '+' : ''}${diff}`, `${diff > 0 ? '+' : ''}${(diff / st.gp).toFixed(2)} per game`),
+    fact('Playoffs', ...playoffFact(st)),
   );
+  renderTrophies();
+}
+
+/** [headline, detail] for the key-numbers Playoffs fact. */
+function playoffFact(st) {
+  const series = st.opp ? `${st.opp} ${st.sw}–${st.sl}` : '';
+  if (st.champ) return ['★ Champions', `Won the Challenge Cup · beat ${series}`];
+  if (!st.po) return st.season === hist.currentSeason ? ['In progress', 'regular season'] : ['Missed', `${ord(st.pos)} in the standings`];
+  if (st.season === hist.currentSeason && st.sw < 4 && st.sl < 4) return [`Round ${st.po}`, `vs ${series}`];
+  if (st.po === st.rounds) return ['Lost in final', `to ${series}`];
+  if (st.po === st.rounds - 1) return ['Lost in semifinal', `to ${series}`];
+  return [`Out in round ${st.po}`, `to ${series}`];
+}
+
+// ---------- trophies ----------
+function renderTrophies() {
+  const t = franchiseTrophies(hist.rows, tid);
+  const box = $('trophies');
+  const badge = (text, title, strong) => h('span', { class: `badge${strong ? ' trophy' : ''}`, title }, text);
+  const list = (seasons) => seasons.map((x) => `S${x}`).join(', ');
+  box.replaceChildren(
+    t.championships.length
+      ? badge(`★ ${t.championships.length} Challenge Cup${t.championships.length > 1 ? 's' : ''}`, `Challenge Cup wins: ${list(t.championships)}`, true)
+      : badge('No Challenge Cups yet', 'This franchise has not won the Challenge Cup'),
+    h('span', { class: 'traits' }, [
+      `${t.finals.length} final${t.finals.length === 1 ? '' : 's'}`,
+      `${t.playoffs} playoff appearance${t.playoffs === 1 ? '' : 's'} in ${t.seasons} seasons`,
+      `${t.firstPlace.length} first-place finish${t.firstPlace.length === 1 ? '' : 'es'}`,
+    ].join(' · ')),
+  );
+}
+
+function renderTrophyCase() {
+  const t = franchiseTrophies(hist.rows, tid);
+  const rowsBy = new Map(hist.rows.filter((r) => r.tid === tid).map((r) => [r.season, r]));
+  const lostFinals = t.finals.filter((s) => !t.championships.includes(s));
+  const section = (title, seasons, describe, empty) => h('div', {},
+    h('h3', { class: 'small', style: { margin: '0 0 4px' } }, `${title} (${seasons.length})`),
+    seasons.length
+      ? h('ul', { class: 'trophy-list' }, [...seasons].reverse().map((s) => {
+        const r = rowsBy.get(s);
+        return h('li', {}, h('strong', {}, `S${s}`), ` ${r.name} · ${describe(r)}`);
+      }))
+      : h('p', { class: 'muted small' }, empty));
+  $('trophy-case').replaceChildren(h('div', { class: 'leaders' },
+    section('★ Challenge Cups', t.championships, (r) => `beat ${r.opp} ${r.sw}–${r.sl} in the final · ${r.w}-${r.l}-${r.otl} season`, 'None yet.'),
+    section('Lost in the final', lostFinals, (r) => `to ${r.opp} ${r.sw}–${r.sl}`, 'None.'),
+    section('First place in the regular season', t.firstPlace, (r) => { const t = seasonPlayoffText(r, hist.currentSeason).split(' · ')[0]; return `${r.pts} pts · ${t[0].toLowerCase()}${t.slice(1)}`; }, 'None.'),
+  ), h('p', { class: 'small muted' }, `Playoffs: ${t.playoffs} appearances in ${t.seasons} seasons, ${t.seriesWon} series won. `
+    + 'Individual awards (MVP and others) aren\'t available from the league API.'));
 }
 
 // ---------- overview ----------
@@ -246,15 +298,19 @@ async function renderHistory() {
     dots: chartPts.length <= 60,
     endLabel: (p) => `${p.y.toFixed(0)}% in S${p.x}`,
     title: (p) => `S${p.x} · ${p.r.name}`,
-    describe: (p) => [[`${p.y.toFixed(1)}%`, 'points %'], [`${p.r.w}-${p.r.l}-${p.r.otl}`, `${p.r.pts} pts`], [`${ord(p.r.pos)} of ${p.r.teams}`, 'league rank']],
+    highlight: (p) => p.r.champ === 1,
+    describe: (p) => [[`${p.y.toFixed(1)}%`, 'points %'], [`${p.r.w}-${p.r.l}-${p.r.otl}`, `${p.r.pts} pts`], [`${ord(p.r.pos)} of ${p.r.teams}`, 'league rank'],
+      [seasonPlayoffText(p.r, hist.currentSeason).replace(/ · .*/, ''), 'playoffs']],
   });
   if (historyRendered) return;
   historyRendered = true;
+  renderTrophyCase();
   $('history-table').replaceChildren(h('table', {},
-    h('thead', {}, h('tr', {}, ['Season', 'Team', 'GP', 'Record', 'Pts', 'GF', 'GA', 'Diff', 'Rank'].map((c) => h('th', { scope: 'col' }, c)))),
+    h('thead', {}, h('tr', {}, ['Season', 'Team', 'GP', 'Record', 'Pts', 'GF', 'GA', 'Diff', 'Rank', 'Playoffs'].map((c) => h('th', { scope: 'col' }, c)))),
     h('tbody', {}, seasons.map((r) => {
       const tr = h('tr', { class: `clickable${r.season === season ? ' is-selected' : ''}`, tabindex: '0', title: `View S${r.season}` },
-        [`S${r.season}`, r.name, r.gp, `${r.w}-${r.l}-${r.otl}`, r.pts, r.gf, r.ga, `${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}`, `${r.pos} / ${r.teams}`]
+        [`S${r.season}${r.champ ? ' ★' : ''}`, r.name, r.gp, `${r.w}-${r.l}-${r.otl}`, r.pts, r.gf, r.ga, `${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}`, `${r.pos} / ${r.teams}`,
+          seasonPlayoffText(r, hist.currentSeason).replace('Won the Challenge Cup · ', '★ Challenge Cup · ')]
           .map((c) => h('td', {}, String(c))));
       const go = () => { selectSeason(r.season); tabs.show('overview'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
       tr.addEventListener('click', go);

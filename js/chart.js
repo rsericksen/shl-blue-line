@@ -381,6 +381,14 @@ export function renderLineChart(container, points, opts = {}) {
   if (opts.dots ?? points.length <= 40) {
     for (const p of points) el('circle', { cx: x(p.x), cy: y(p.y), r: 3.5, fill: 'var(--accent)', stroke: 'var(--surface)', 'stroke-width': 2 }, f.svg);
   }
+  // Highlighted points (e.g. championship seasons): a ringed dot plus a glyph above it.
+  if (opts.highlight) {
+    for (const p of points.filter(opts.highlight)) {
+      el('circle', { cx: x(p.x), cy: y(p.y), r: 5, fill: 'var(--o-star)', stroke: 'var(--surface)', 'stroke-width': 2 }, f.svg);
+      const g = el('text', { x: x(p.x), y: y(p.y) - 9, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--text)' }, f.svg);
+      g.textContent = opts.highlightGlyph ?? '★';
+    }
+  }
   const last = points.at(-1);
   const end = el('text', { x: Math.min(x(last.x), f.width - f.m.right), y: y(last.y) - 10, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 600, fill: 'var(--text)' }, f.svg);
   end.textContent = opts.endLabel ? opts.endLabel(last) : yFmt(last.y);

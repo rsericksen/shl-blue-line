@@ -213,3 +213,70 @@ export function franchiseLeaders(totals, tid, names, n = 10) {
     w: top(totals.goalies, 'w'), so: top(totals.goalies, 'so'),
   };
 }
+
+/**
+ * Each team's playoff run from an index playoff bracket (standings/playoffs: a list of
+ * rounds, each a list of series {team1:{id,wins,abbr}, team2:{...}}). Returns
+ * Map tid -> {round, seriesWon, champion, finalist, eliminatedBy, lastSeries} and the
+ * number of rounds. complete: the season is over, so every series is decided (early
+ * seasons weren't all best-of-seven). For the current season, a series in the latest
+ * round counts as decided once a team has 4 wins; earlier rounds are always finished.
+ */
+export function playoffRuns(bracket, { complete = true, totalRounds } = {}) {
+  const runs = new Map();
+  const listed = bracket?.length ?? 0;
+  // An in-progress bracket only lists the rounds played so far; the final is round totalRounds.
+  const rounds = totalRounds ?? listed;
+  bracket?.forEach((series, i) => {
+    for (const s of series) {
+      const a = s.team1, b = s.team2;
+      const decided = complete || i < listed - 1 || Math.max(a.wins, b.wins) >= 4;
+      for (const [me, opp] of [[a, b], [b, a]]) {
+        const won = decided && me.wins > opp.wins;
+        const r = runs.get(me.id) ?? { round: 0, seriesWon: 0, champion: false, finalist: false, eliminatedBy: null };
+        r.round = i + 1;
+        if (won) r.seriesWon++;
+        else if (decided) r.eliminatedBy = opp.abbr;
+        r.lastSeries = { round: i + 1, opponent: opp.abbr, wins: me.wins, losses: opp.wins, decided };
+        if (i === rounds - 1) { r.finalist = true; r.champion = won; }
+        runs.set(me.id, r);
+      }
+    }
+  });
+  return { runs, rounds };
+}
+
+/** Short description of a playoff run: "Won the Challenge Cup", "Lost in final", "Lost in round 2". */
+export function playoffResultText(run, rounds) {
+  if (!run || !run.round) return 'Missed playoffs';
+  if (run.champion) return 'Won the Challenge Cup';
+  const s = run.lastSeries;
+  if (!s.decided) return run.finalist ? 'In the final' : `In round ${run.round}`;
+  if (run.finalist) return 'Lost in final';
+  if (run.round === rounds - 1) return 'Lost in semifinal';
+  return `Lost in round ${run.round}`;
+}
+
+/** Franchise trophy case from team-history rows (with po/pow/champ fields). */
+export function franchiseTrophies(history, tid) {
+  const mine = history.filter((r) => r.tid === tid).sort((a, b) => a.season - b.season);
+  return {
+    championships: mine.filter((r) => r.champ === 1).map((r) => r.season),
+    finals: mine.filter((r) => r.po > 0 && r.po === r.rounds).map((r) => r.season),
+    playoffs: mine.filter((r) => r.po > 0).length,
+    seriesWon: mine.reduce((s, r) => s + (r.pow ?? 0), 0),
+    firstPlace: mine.filter((r) => r.pos === 1).map((r) => r.season),
+    seasons: mine.length,
+  };
+}
+
+/** Playoff result for one team-history row, e.g. "Won the Challenge Cup · beat MIN 4–2". */
+export function seasonPlayoffText(row, currentSeason) {
+  if (!row.po) return row.season === currentSeason ? 'Season in progress' : 'Missed playoffs';
+  const score = row.opp ? ` ${row.sw}–${row.sl}` : '';
+  if (row.champ) return `Won the Challenge Cup · beat ${row.opp}${score}`;
+  if (row.season === currentSeason && row.sw < 4 && row.sl < 4) return `In round ${row.po} vs ${row.opp}${score}`;
+  if (row.po === row.rounds) return `Lost in final to ${row.opp}${score}`;
+  if (row.po === row.rounds - 1) return `Lost in semifinal to ${row.opp}${score}`;
+  return `Lost in round ${row.po} to ${row.opp}${score}`;
+}

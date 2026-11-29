@@ -2,6 +2,17 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.7",
+      "date": "2026-11-28",
+      "title": "Challenge Cups and trophies",
+      "items": [
+        "Trophies for every franchise: Challenge Cups, finals, playoff appearances and first-place finishes, back to S1, shown under the team name.",
+        "New trophy case on the History tab: every Challenge Cup with the final it was won in, lost finals, and first-place regular seasons.",
+        "Each season's playoff result (for example \"Lost in final to TOR 1–4\") in the team's key numbers and the franchise history table, with Challenge Cup seasons starred on the chart.",
+        "The Teams page now shows each team's Challenge Cup count."
+      ]
+    },
+    {
       "version": "0.6",
       "date": "2026-11-28",
       "title": "Team pages",

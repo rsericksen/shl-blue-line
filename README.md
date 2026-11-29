@@ -14,7 +14,7 @@ Look up any player to see where their career is heading.
 - **Outlook tab:** production percentile by SHL year, the chance of a Star or Solid career recomputed each year, and the most similar past SHL careers and NHL careers.
 - **Stats tab:** full SHL and SMJHL stat history (regular season and playoffs), projected production with likely ranges, and milestones with all-time and franchise ranks.
 - **TPE projection tab:** season-by-season TPE through regression, with conservative / average / optimistic scenarios and a custom earn rate.
-- **Team pages:** search by team or city (former names too), then any season: percentile tiles for the team profile, a game-by-game goal-differential trend, a player effectiveness heatmap (Corsi, on-ice goals, sim ratings and more vs. the league), and franchise history with all-time leaders.
+- **Team pages:** search by team or city (former names too), then any season: percentile tiles for the team profile, a game-by-game goal-differential trend, a player effectiveness heatmap (Corsi, on-ice goals, sim ratings and more vs. the league), and franchise history with all-time leaders, Challenge Cup wins and playoff results back to S1.
 
 How to read all of it is in the [Guide](https://rsericksen.github.io/shl-blue-line/guide.html). Release history is in [`data/changelog.json`](data/changelog.json), shown on the What's new page.
 

@@ -31,7 +31,8 @@ try {
     nm.textContent = r.name;
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = `#${r.pos} · ${r.w}-${r.l}-${r.otl} · ${r.pts} pts`;
+    const titles = h.rows.filter((x) => x.tid === r.tid && x.champ === 1).length;
+    meta.textContent = `#${r.pos} · ${r.w}-${r.l}-${r.otl} · ${r.pts} pts${titles ? ` · ★ ${titles} Cup${titles > 1 ? 's' : ''}` : ''}`;
     body.append(nm, meta);
     a.append(sw, body);
     li.appendChild(a);

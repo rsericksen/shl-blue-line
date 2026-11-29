@@ -281,7 +281,7 @@ tfoot td { font-weight: 600; border-top: 1px solid var(--axis); }
 /* Team pages */
 .team-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .team-head h1 { margin: 0; }
-.team-swatch { width: 14px; height: 40px; border-radius: 4px; flex: none; }
+.team-swatch { width: 14px; height: 40px; border-radius: 4px; flex: none; box-shadow: inset 0 0 0 1px var(--border); }
 .season-pick { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); }
 select {
   font: inherit; color: var(--text); background: var(--surface);
@@ -313,7 +313,7 @@ select {
   background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none;
 }
 .team-list a:hover { border-color: var(--accent); }
-.team-list .sw { width: 8px; align-self: stretch; border-radius: 3px; flex: none; }
+.team-list .sw { width: 8px; align-self: stretch; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px var(--border); }
 .team-list .nm { font-weight: 600; }
 .team-list .meta { color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
 .leaders { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
@@ -321,6 +321,10 @@ select {
 .leaders li { padding: 2px 0; }
 .leaders li span { float: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 #history-table td:nth-child(2), #history-table th:nth-child(2) { text-align: left; }
+#history-table td:last-child, #history-table th:last-child { text-align: left; }
+.badge.trophy { background: var(--o-star); color: var(--o-star-ink); border-color: transparent; }
+.trophy-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.trophy-list li { padding: 3px 0; }
 tr.clickable { cursor: pointer; }
 tr.clickable:hover td { background: var(--accent-wash); }
 tr.is-selected td { font-weight: 600; }

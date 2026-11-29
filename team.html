@@ -25,6 +25,7 @@
         <div>
           <h1 id="name"></h1>
           <p id="subtitle" class="muted" style="margin:2px 0 0"></p>
+          <div class="identity" id="trophies" aria-label="Franchise trophies"></div>
         </div>
         <label class="season-pick">Season <select id="season"></select></label>
       </div>
@@ -69,9 +70,13 @@
 
       <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0" hidden>
         <section class="card">
+          <h2>Trophy case</h2>
+          <div id="trophy-case"></div>
+        </section>
+        <section class="card">
           <h2>Franchise record by season</h2>
           <div class="chart-wrap" id="history-chart"></div>
-          <p class="small muted">Points % = points earned out of the maximum possible. Click a season to view it.</p>
+          <p class="small muted">Points % = points earned out of the maximum possible. ★ = Challenge Cup season. Click a season in the table to view it.</p>
           <div class="table-scroll" id="history-table"></div>
         </section>
         <section class="card">
