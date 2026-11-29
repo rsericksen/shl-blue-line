@@ -1,3 +1,4 @@
+window.__blueLineStarted = true;
 // Name search over the prebuilt data/search-index.json.
 const q = document.getElementById('q');
 const results = document.getElementById('results');

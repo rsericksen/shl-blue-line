@@ -17,6 +17,7 @@
     <div id="content" hidden>
       <h1 id="name"></h1>
       <p id="subtitle" class="muted"></p>
+      <div class="identity" id="identity" aria-label="Position and archetype"></div>
 
       <section class="card" aria-label="Key numbers">
         <dl class="facts" id="facts"></dl>
@@ -24,6 +25,7 @@
 
       <div class="tabs" role="tablist" aria-label="Player tools" id="tabs">
         <button type="button" role="tab" id="tab-outlook" data-tab="outlook" aria-controls="panel-outlook">Outlook</button>
+        <button type="button" role="tab" id="tab-stats" data-tab="stats" aria-controls="panel-stats">Stats</button>
         <button type="button" role="tab" id="tab-projection" data-tab="projection" aria-controls="panel-projection">TPE projection</button>
       </div>
 
@@ -32,6 +34,10 @@
           <h2>Career outlook</h2>
           <div id="outlook"></div>
         </section>
+      </div>
+
+      <div id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" tabindex="0" hidden>
+        <div id="stats"></div>
       </div>
 
       <div id="panel-projection" role="tabpanel" aria-labelledby="tab-projection" tabindex="0" hidden>
@@ -79,6 +85,18 @@
       </div>
     </div>
   </main>
+  <script>
+    // If the page script never starts (e.g. a module failed to load), say so instead of
+    // showing "Loading…" forever. Page scripts set window.__blueLineStarted.
+    setTimeout(function () {
+      if (window.__blueLineStarted) return;
+      var s = document.getElementById('status');
+      if (!s) return;
+      s.hidden = false;
+      s.className = 'error';
+      s.textContent = "This page didn't start. Try a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).";
+    }, 15000);
+  </script>
   <script type="module" src="js/player-page.js"></script>
 </body>
 </html>

@@ -22,6 +22,18 @@
       <ul id="results" class="results"></ul>
     </section>
   </main>
+  <script>
+    // If the page script never starts (e.g. a module failed to load), say so instead of
+    // showing "Loading…" forever. Page scripts set window.__blueLineStarted.
+    setTimeout(function () {
+      if (window.__blueLineStarted) return;
+      var s = document.getElementById('status');
+      if (!s) return;
+      s.hidden = false;
+      s.className = 'error';
+      s.textContent = "This page didn't start. Try a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).";
+    }, 15000);
+  </script>
   <script type="module" src="js/search.js"></script>
 </body>
 </html>

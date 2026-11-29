@@ -11,7 +11,8 @@ const pctFmt = (v) => `${Math.round(v * 100)}%`;
 const r0 = (v) => Math.round(v);
 
 let cache;
-async function loadData() {
+/** Shared, cached league data (comp config, SHL/NHL careers, search index). */
+export async function loadData() {
   if (!cache) {
     const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); });
     cache = Promise.all([

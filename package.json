@@ -10,6 +10,6 @@
     "build:shl": "node scripts/build-shl-history.mjs",
     "build:nhl": "node scripts/build-nhl-history.mjs",
     "comps": "node scripts/comps.mjs",
-    "serve": "python3 -m http.server 8000"
+    "serve": "node scripts/serve.mjs 8000"
   }
 }

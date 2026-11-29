@@ -10,7 +10,7 @@ Solid outcome recomputed each year, and the most similar SHL careers and NHL car
 
 ```sh
 npm test                       # model tests
-npm run serve                  # http://localhost:8000
+npm run serve                  # http://localhost:8000 (no caching)
 node scripts/project.mjs 2435  # projection in the terminal
 ```
 

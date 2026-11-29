@@ -205,6 +205,27 @@ tr.is-peak td:first-child::after { content: " · peak"; color: var(--text-2); fo
 [role="tabpanel"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius); }
 .facts .pill-value { display: inline-flex; align-items: center; gap: 6px; }
 
+/* Identity badges under the name */
+.identity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 0; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); font-size: 14px; font-weight: 600;
+}
+.badge.pos { background: var(--accent); color: #fff; border-color: transparent; letter-spacing: 0.02em; }
+.identity .traits { color: var(--text-2); font-size: 13px; }
+
+/* Stats tab */
+.card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.card-head h2 { margin: 0; }
+tfoot td { font-weight: 600; border-top: 1px solid var(--axis); }
+.milestones { list-style: none; margin: 8px 0 0; padding: 0; }
+.milestones li {
+  display: grid; grid-template-columns: minmax(110px, auto) auto 1fr; gap: 4px 12px; align-items: baseline;
+  padding: 8px 0; border-bottom: 1px solid var(--grid);
+}
+.milestones .mark { font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .milestones li { grid-template-columns: 1fr auto; } .milestones li > :last-child { grid-column: 1 / -1; } }
+
 /* Career outlook */
 .outlook-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 4px; }
 .outcome-pill {

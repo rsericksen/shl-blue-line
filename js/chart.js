@@ -100,7 +100,7 @@ export function renderTpeChart(container, points, opts) {
     const py = y(opts.peak.tpe);
     el('circle', { cx: px, cy: py, r: 5, fill: 'var(--accent)', stroke: 'var(--surface)', 'stroke-width': 2 }, svg);
     const t = el('text', { x: px, y: py - 12, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: 'var(--text)' }, svg);
-    t.textContent = `Peak ${fmt(opts.peak.tpe)} · S${opts.peak.season}`;
+    t.textContent = opts.peakLabel ? opts.peakLabel(opts.peak) : `Peak ${fmt(opts.peak.tpe)} · S${opts.peak.season}`;
   }
 
   // Crosshair + tooltip

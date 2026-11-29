@@ -24,6 +24,11 @@ chat: `docs/handoff-plan.md` (don't redo the idea phase; build order is in there
 - `scripts/build-nhl-history.mjs` -> `data/nhl-history.json` (NHL 2005-06 to last completed
   season + debut years). Action runs it July 15 or on manual dispatch with `nhl: true`.
 - `scripts/comps.mjs <pid>`: CLI comps report. `scripts/lib/http.mjs`: paced fetch + `.cache/`.
+- Stats tab: `js/stats-tab.js` (history from live per-player stats endpoints, projections,
+  milestones), model `js/stat-model.js`, settings `config/stats.json`. Back-test:
+  `node scripts/eval-stat-model.mjs 88 90` (points ~81% inside p10-p90; +/- dropped at ~68%).
+- Header badges: position + archetype (`js/archetype.js`, `config/archetypes.json`): closest
+  role profile by SHAPE of last 3 seasons' per-game percentiles (level weighted 0.35).
 - `css/site.css`: tokens for light/dark (dataviz-skill palette). Text uses text tokens.
 
 ## Publishing
@@ -38,7 +43,8 @@ chat: `docs/handoff-plan.md` (don't redo the idea phase; build order is in there
 
 ## Commands
 - `npm test` (node:test, no dependencies)
-- `npm run serve` then http://localhost:8000 (module scripts need http, not file://)
+- `npm run serve` then http://localhost:8000 (`scripts/serve.mjs`, sends no-store so the
+  browser never mixes stale cached modules with new ones; python http.server did)
 - `npm run build:index`
 
 ## SHL API facts (verified 2026-11-28)

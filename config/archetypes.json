@@ -1,0 +1,275 @@
+{
+  "_notes": [
+    "Each archetype is a target profile of per-game percentiles within position group.",
+    "Matching compares profile SHAPE (each stat minus the profile's own weighted mean) so a",
+    "low-volume player still gets a style; overall level counts with levelWeight.",
+    "Traits shown = stats that define the archetype (profile far from 50) where the player matches.",
+    "Stats: g, a, shots, hits, blocks, pim, toi, pm (skaters); svpct, gaa, wpg, gpShare (goalies)."
+  ],
+  "recentSeasons": 3,
+  "weights": {
+    "skater": {
+      "g": 1.2,
+      "a": 1.2,
+      "shots": 0.8,
+      "hits": 1,
+      "blocks": 1,
+      "pim": 0.8,
+      "toi": 0.6,
+      "pm": 0.5
+    },
+    "goalie": {
+      "svpct": 1.2,
+      "gaa": 0.8,
+      "wpg": 0.6,
+      "gpShare": 1.2
+    }
+  },
+  "traitLabels": {
+    "g": "Goals",
+    "a": "Assists",
+    "shots": "Shots",
+    "hits": "Hits",
+    "blocks": "Blocks",
+    "pim": "Penalty minutes",
+    "toi": "Ice time",
+    "pm": "Plus/minus",
+    "svpct": "Save %",
+    "gaa": "Low GAA",
+    "wpg": "Wins",
+    "gpShare": "Workload"
+  },
+  "archetypes": {
+    "F": [
+      {
+        "id": "dual-threat",
+        "name": "Dual Threat",
+        "blurb": "Elite at both scoring and setting up",
+        "profile": {
+          "g": 90,
+          "a": 90,
+          "shots": 88,
+          "hits": 45,
+          "blocks": 40,
+          "pim": 45,
+          "toi": 88,
+          "pm": 75
+        }
+      },
+      {
+        "id": "sniper",
+        "name": "Sniper",
+        "blurb": "Shoot-first goal scorer",
+        "profile": {
+          "g": 88,
+          "a": 60,
+          "shots": 88,
+          "hits": 40,
+          "blocks": 35,
+          "pim": 40,
+          "toi": 70,
+          "pm": 55
+        }
+      },
+      {
+        "id": "playmaker",
+        "name": "Playmaker",
+        "blurb": "Pass-first creator",
+        "profile": {
+          "g": 55,
+          "a": 88,
+          "shots": 55,
+          "hits": 35,
+          "blocks": 45,
+          "pim": 35,
+          "toi": 72,
+          "pm": 60
+        }
+      },
+      {
+        "id": "power-forward",
+        "name": "Power Forward",
+        "blurb": "Scores and hits",
+        "profile": {
+          "g": 72,
+          "a": 60,
+          "shots": 72,
+          "hits": 85,
+          "blocks": 45,
+          "pim": 65,
+          "toi": 65,
+          "pm": 55
+        }
+      },
+      {
+        "id": "two-way",
+        "name": "Two-Way Forward",
+        "blurb": "Contributes at both ends",
+        "profile": {
+          "g": 50,
+          "a": 55,
+          "shots": 50,
+          "hits": 55,
+          "blocks": 80,
+          "pim": 40,
+          "toi": 70,
+          "pm": 72
+        }
+      },
+      {
+        "id": "grinder",
+        "name": "Grinder",
+        "blurb": "Physical checker, low scoring",
+        "profile": {
+          "g": 30,
+          "a": 30,
+          "shots": 35,
+          "hits": 85,
+          "blocks": 60,
+          "pim": 70,
+          "toi": 40,
+          "pm": 45
+        }
+      },
+      {
+        "id": "enforcer",
+        "name": "Enforcer",
+        "blurb": "Penalty minutes and physicality",
+        "profile": {
+          "g": 30,
+          "a": 30,
+          "shots": 35,
+          "hits": 75,
+          "blocks": 45,
+          "pim": 95,
+          "toi": 40,
+          "pm": 40
+        }
+      }
+    ],
+    "D": [
+      {
+        "id": "offensive-d",
+        "name": "Offensive Defenseman",
+        "blurb": "Drives offense from the blue line",
+        "profile": {
+          "g": 80,
+          "a": 88,
+          "shots": 85,
+          "hits": 40,
+          "blocks": 40,
+          "pim": 45,
+          "toi": 80,
+          "pm": 60
+        }
+      },
+      {
+        "id": "two-way-d",
+        "name": "Two-Way Defenseman",
+        "blurb": "Big minutes at both ends",
+        "profile": {
+          "g": 62,
+          "a": 65,
+          "shots": 62,
+          "hits": 55,
+          "blocks": 70,
+          "pim": 45,
+          "toi": 85,
+          "pm": 70
+        }
+      },
+      {
+        "id": "shutdown-d",
+        "name": "Shutdown Defenseman",
+        "blurb": "Blocks shots, limits chances",
+        "profile": {
+          "g": 30,
+          "a": 35,
+          "shots": 35,
+          "hits": 60,
+          "blocks": 88,
+          "pim": 45,
+          "toi": 70,
+          "pm": 72
+        }
+      },
+      {
+        "id": "bruiser-d",
+        "name": "Physical Defenseman",
+        "blurb": "Hits hard, plays mean",
+        "profile": {
+          "g": 35,
+          "a": 35,
+          "shots": 40,
+          "hits": 88,
+          "blocks": 60,
+          "pim": 85,
+          "toi": 55,
+          "pm": 45
+        }
+      }
+    ],
+    "G": [
+      {
+        "id": "brick-wall",
+        "name": "Brick Wall",
+        "blurb": "Elite save percentage",
+        "profile": {
+          "svpct": 90,
+          "gaa": 85,
+          "wpg": 75,
+          "gpShare": 75
+        }
+      },
+      {
+        "id": "workhorse",
+        "name": "Workhorse",
+        "blurb": "Plays nearly every night",
+        "profile": {
+          "svpct": 55,
+          "gaa": 55,
+          "wpg": 60,
+          "gpShare": 92
+        }
+      },
+      {
+        "id": "starter",
+        "name": "Starter",
+        "blurb": "Reliable number one",
+        "profile": {
+          "svpct": 65,
+          "gaa": 65,
+          "wpg": 65,
+          "gpShare": 75
+        }
+      },
+      {
+        "id": "tandem",
+        "name": "Tandem Goalie",
+        "blurb": "Splits the crease",
+        "profile": {
+          "svpct": 50,
+          "gaa": 50,
+          "wpg": 50,
+          "gpShare": 45
+        }
+      },
+      {
+        "id": "backup",
+        "name": "Backup",
+        "blurb": "Spot starts",
+        "profile": {
+          "svpct": 35,
+          "gaa": 35,
+          "wpg": 35,
+          "gpShare": 15
+        }
+      }
+    ]
+  },
+  "prospect": {
+    "name": "Prospect",
+    "blurb": "No SHL season with enough games yet"
+  },
+  "levelWeight": 0.35
+}

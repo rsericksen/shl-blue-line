@@ -1,7 +1,10 @@
 import { renderTpeChart } from './chart.js';
-import { outcomeIcon, renderOutlook } from './outlook.js';
+import { classifyArchetype, positionAbbr } from './archetype.js';
+import { indexIdFor } from './api.js';
+import { loadData, outcomeIcon, renderOutlook } from './outlook.js';
 import { loadPlayerProjectionInput } from './player-data.js';
 import { projectScenarios } from './projection.js';
+import { createStatsTab } from './stats-tab.js';
 import { setupTabs } from './tabs.js';
 
 const $ = (id) => document.getElementById(id);
@@ -9,9 +12,11 @@ const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const pct = (p) => `${Math.round(p * 100)}%`;
 const SCENARIO_LABELS = { conservative: 'Conservative', average: 'Average', optimistic: 'Optimistic', custom: 'Custom' };
 
+window.__blueLineStarted = true;
 const pid = new URLSearchParams(location.search).get('pid');
-const state = { scenario: 'average', customRate: null, outlook: null };
+const state = { scenario: 'average', customRate: null, outlook: null, sel: null };
 let ctx;
+let statsTab = null; // created when the Stats tab is first opened
 const isVisible = (panelId) => !$(panelId).hidden;
 
 function fail(message) {
@@ -55,6 +60,8 @@ function selected(scenarios) {
 
 function renderRetired() {
   const { player, input } = ctx;
+  state.sel = { rows: [], regressionStartSeason: null, name: 'none' };
+  refreshStats();
   const rows = input.history.map((h) => ({ ...h, kind: 'actual', careerSeason: h.season - player.draftSeason + 1 }));
   $('facts').replaceChildren(
     fact('Final TPE', fmt(player.totalTPE)),
@@ -89,6 +96,8 @@ function render() {
   if (player.status === 'retired') return renderRetired();
   const scenarios = projectScenarios(input, earn.rate, rules, state.customRate ?? earn.rate);
   const sel = selected(scenarios);
+  state.sel = { ...sel, name: state.scenario };
+  refreshStats();
   const low = scenarios.conservative;
   const high = scenarios.optimistic;
 
@@ -199,6 +208,45 @@ function render() {
   }
 }
 
+/** Re-project the Stats tab for the current TPE scenario (only while it is visible). */
+function refreshStats() {
+  if (!statsTab || !isVisible('panel-stats')) return;
+  statsTab.update(state.sel);
+  statsTab.draw();
+}
+
+/** Position marker + archetype badge under the name. */
+async function renderIdentity(player) {
+  const box = $('identity');
+  const pos = document.createElement('span');
+  pos.className = 'badge pos';
+  pos.textContent = positionAbbr(player.position);
+  pos.title = player.position;
+  box.replaceChildren(pos);
+  try {
+    const [cfg, d] = await Promise.all([fetch('config/archetypes.json').then((r) => r.json()), loadData()]);
+    const id = indexIdFor(player, 0);
+    const a = classifyArchetype(id != null ? d.shl.get(id) : null, cfg);
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = a.name;
+    badge.title = a.id === 'prospect'
+      ? a.blurb
+      : `${a.blurb}. Closest match to S${a.seasons[0]}${a.seasons.length > 1 ? `–S${a.seasons.at(-1)}` : ''} per-game stats `
+        + `(fit ${Math.round(a.fit)}%${a.runnerUp ? `; next: ${a.runnerUp.name} ${Math.round(a.runnerUp.fit)}%` : ''}).`;
+    const traits = document.createElement('span');
+    traits.className = 'traits';
+    const strengths = a.traits.filter((t) => t.pct >= 50);
+    const basis = a.seasons.length ? `S${a.seasons[0]}${a.seasons.length > 1 ? `–S${a.seasons.at(-1)}` : ''}` : '';
+    traits.textContent = strengths.length
+      ? `${strengths.map((t) => `${t.label} ${Math.round(t.pct)}`).join(' · ')} (percentile vs position)`
+      : basis ? `style based on ${basis}` : '';
+    box.append(badge, traits);
+  } catch {
+    /* badge is optional; the position marker stays */
+  }
+}
+
 function setCustomRate(v) {
   const n = Number(v);
   if (!Number.isFinite(n) || n < 0) return;
@@ -228,7 +276,8 @@ async function main() {
   const where = player.status === 'retired'
     ? 'Retired'
     : [player.currentLeague, team?.name].filter(Boolean).join(' · ') || 'Unassigned';
-  $('subtitle').textContent = `${player.position} · ${where} · portal ID ${player.pid}`;
+  $('subtitle').textContent = `${where} · portal ID ${player.pid}`;
+  renderIdentity(player);
 
   $('rate-range').addEventListener('input', (e) => setCustomRate(e.target.value));
   $('rate-number').addEventListener('change', (e) => setCustomRate(e.target.value));
@@ -244,6 +293,15 @@ async function main() {
     return outlookPromise;
   };
   const drawOutlook = () => ensureOutlook().then((o) => { if (isVisible('panel-outlook')) o.draw(); });
+  let statsPromise = null;
+  const showStats = () => {
+    statsPromise ??= createStatsTab($('stats'), {
+      player,
+      currentSeason: ctx.input.currentSeason,
+      scenarioName: (sel) => SCENARIO_LABELS[sel.name] ?? sel.name,
+    }).then((t) => { statsTab = t; return t; });
+    return statsPromise.then(() => refreshStats());
+  };
 
   let resizeTimer;
   addEventListener('resize', () => {
@@ -257,7 +315,7 @@ async function main() {
   setupTabs($('tabs'), {
     defaultTab: 'outlook',
     storageKey: 'blue-line:player-tab',
-    onShow: (id) => (id === 'outlook' ? drawOutlook() : render()),
+    onShow: (id) => (id === 'outlook' ? drawOutlook() : id === 'stats' ? showStats() : render()),
   });
   ensureOutlook(); // fills the strip even when the page opens on another tab
 }

@@ -1,0 +1,99 @@
+{
+  "_notes": [
+    "Stat projection: nearest-neighbor seasons from the last windowSeasons completed SHL seasons,",
+    "same position group, players with >= minGpShare of the season's max games.",
+    "Next season matches on TPE and last season's production; later seasons on TPE only.",
+    "Hits, blocks and PIM are not projected: TPE explains under ~13% of their variance (2026-11-28 check).",
+    "Plus/minus dropped: back-test coverage 67-71%, median miss ~29 per 66 GP. TOI and wins ~70-74% (flagged less reliable).",
+    "Juniors: most players play 4 SMJHL seasons (starting the season before their draft) and debut in the SHL in their 5th season = draft season + 3 = career year 4 here (career year 1 = draft season, as in the regression table). Data: 73% of S75+ draftees debut then. Called-up players are already SHL in the portal, so projections start right away."
+  ],
+  "windowSeasons": 10,
+  "minGpShare": 0.5,
+  "neighbors": 150,
+  "quantiles": [
+    0.1,
+    0.5,
+    0.9
+  ],
+  "seasonGames": 66,
+  "projectStats": {
+    "F": [
+      "g",
+      "a",
+      "p",
+      "shots",
+      "toi"
+    ],
+    "D": [
+      "g",
+      "a",
+      "p",
+      "shots",
+      "toi"
+    ],
+    "G": [
+      "svpct",
+      "gaa",
+      "wpg"
+    ]
+  },
+  "milestones": {
+    "skater": {
+      "p": [
+        100,
+        250,
+        500,
+        750,
+        1000
+      ],
+      "g": [
+        100,
+        200,
+        300,
+        400,
+        500
+      ],
+      "gp": [
+        500,
+        1000
+      ]
+    },
+    "goalie": {
+      "w": [
+        100,
+        200,
+        300,
+        400
+      ],
+      "gp": [
+        250,
+        500,
+        750
+      ]
+    }
+  },
+  "lessReliable": [
+    "toi",
+    "wpg"
+  ],
+  "backtest": {
+    "_how": "node scripts/eval-stat-model.mjs 88 90 (train on 10 seasons before each test season)",
+    "seasons": "S88-S90",
+    "pointsCoverage": {
+      "F": 0.81,
+      "D": 0.81
+    },
+    "pointsMedianMissPer66": {
+      "F": 11,
+      "D": 8
+    },
+    "svpctCoverage": 0.88
+  },
+  "assumedShlDebutCareerYear": 4,
+  "formSeasons": 2,
+  "defaultGpShare": {
+    "skater": 1,
+    "goalie": 0.5
+  },
+  "formDecay": 0.5
+}
