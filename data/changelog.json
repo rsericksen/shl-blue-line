@@ -2,6 +2,17 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.11",
+      "date": "2026-11-29",
+      "title": "Team future outlook",
+      "items": [
+        "New Future tab on team pages: every current player and every SMJHL prospect whose SHL rights the team holds, projected five seasons ahead with regression.",
+        "Team TPE path: the team's projected top-20 TPE each season against the league-average team, with the projected league rank.",
+        "Roster timeline: each player's projected TPE by season, colored by growth or regression, with markers for the first regression season, final seasons and prospect debuts.",
+        "Key numbers for the outlook: TPE rank now, best projected season, players starting to regress next season, final seasons and prospects arriving."
+      ]
+    },
+    {
       "version": "0.10",
       "date": "2026-11-29",
       "title": "Leaders",

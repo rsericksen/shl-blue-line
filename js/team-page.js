@@ -4,6 +4,7 @@
 import { divergingStep, renderLineChart } from './chart.js';
 import { careerTotals } from './milestones.js';
 import { setupTabs } from './tabs.js';
+import { leagueContext, onTeam, projectLeague, teamTotals, tpeHistoryIndex } from './team-outlook.js';
 import { loadTeamHistory } from './team-history.js';
 import {
   franchiseLeaders, franchiseSeasons, franchiseTrophies, playerGrid, seasonPlayoffText, seasonTrend, teamContexts, teamTiles,
@@ -341,11 +342,124 @@ async function renderHistory() {
   }
 }
 
+// ---------- future outlook ----------
+let outlookCache; // the whole league is projected once per page view
+async function loadOutlook() {
+  outlookCache ??= (async () => {
+    const [rules, si, sh] = await Promise.all([
+      fetch('config/rules.json').then((r) => r.json()),
+      fetch('data/search-index.json').then((r) => r.json()),
+      loadShlHistory(),
+    ]);
+    const cur = hist.currentSeason;
+    const curRows = hist.rows.filter((r) => r.season === cur);
+    const elapsedFraction = Math.min(1, Math.max(...curRows.map((r) => r.gp)) / 66);
+    const abbrToTid = new Map(Object.entries(hist.franchises).map(([t, f]) => [f.abbr, Number(t)]));
+    const byTeam = projectLeague({ players: si.players, abbrToTid, historyIndex: tpeHistoryIndex(sh), currentSeason: cur, elapsedFraction, rules });
+    const seasons = [0, 1, 2, 3, 4, 5].map((k) => cur + k);
+    return { byTeam, seasons, totals: teamTotals(byTeam, seasons, 20), rules };
+  })();
+  return outlookCache;
+}
+
+function deltaStep(d) {
+  if (d == null) return null;
+  const cuts = [-200, -80, -15, 15, 80, 150];
+  let st = 0;
+  while (st < cuts.length && d >= cuts[st]) st++;
+  return st;
+}
+
+async function renderFuture() {
+  const { byTeam, seasons, totals } = await loadOutlook();
+  const cur = hist.currentSeason;
+  const name = hist.franchises[tid]?.name ?? current.standing.name;
+  const list = byTeam.get(tid) ?? [];
+  const ctxRows = leagueContext(totals, tid, seasons);
+  const k = (v) => `${(v / 1000).toFixed(1)}k`;
+  $('future-note').textContent = `Projected from today (S${cur})${season !== cur ? `, whichever season is selected above` : ''}: every current player and every SMJHL prospect whose SHL rights ${name} holds, `
+    + 'at their usual earn rate, with regression. It assumes no trades, signings or future draft picks; prospects debut after 4 SMJHL seasons.';
+
+  const best = ctxRows.reduce((b, r) => (r.rank < b.rank || (r.rank === b.rank && r.total > b.total) ? r : b), ctxRows[0]);
+  const regNext = list.filter((e) => e.kind === 'roster' && !e.final && e.regressionStart === cur + 1);
+  const regNow = list.filter((e) => e.kind === 'roster' && !e.final && e.regressionStart <= cur);
+  const finals = list.filter((e) => e.final);
+  const arriving = list.filter((e) => e.kind === 'prospect' && e.debut <= cur + 3);
+  const names = (arr) => arr.map((e) => e.player.name).join(', ');
+  $('future-facts').replaceChildren(
+    fact('Top-20 TPE now', k(ctxRows[0].total), `${ord(ctxRows[0].rank)} of ${ctxRows[0].of}`),
+    fact('Best projected season', `S${best.season}`, `${ord(best.rank)} of ${best.of} · ${k(best.total)}`),
+    fact(`In S${cur + 5}`, `${ord(ctxRows.at(-1).rank)}`, `of ${ctxRows.at(-1).of} · ${k(ctxRows.at(-1).total)}`),
+    h('div', { title: names(regNext) }, h('dt', {}, 'Start regressing next season'), h('dd', {}, String(regNext.length), h('span', { class: 'sub' }, `${regNow.length} already regressing`))),
+    h('div', { title: names(finals) }, h('dt', {}, 'Final seasons'), h('dd', {}, String(finals.length), h('span', { class: 'sub' }, finals.length ? 'leaving after this season' : 'none announced'))),
+    h('div', { title: names(arriving) }, h('dt', {}, 'Prospects arriving'), h('dd', {}, String(arriving.length), h('span', { class: 'sub' }, `by S${cur + 3} · ${list.filter((e) => e.kind === 'prospect').length} held`))),
+  );
+
+  $('future-key-team').textContent = name;
+  renderLineChart($('future-chart'), ctxRows.map((r) => ({ ...r, x: r.season, y: r.total })), {
+    ariaLabel: `${name} projected top-20 TPE by season against the league average`,
+    compare: { points: ctxRows.map((r) => ({ x: r.season, y: r.avg })), label: 'League average' },
+    xLabel: (v) => `S${v}`,
+    yFormat: (v) => `${Math.round(v / 1000)}k`,
+    dots: true,
+    endLabel: (p) => `${ord(p.rank)} of ${p.of}`,
+    title: (p) => `S${p.season}${p.season === cur ? ' (end of season)' : ''}`,
+    describe: (p) => [[p.total.toLocaleString('en-US', { maximumFractionDigits: 0 }), 'top-20 TPE'], [`${ord(p.rank)} of ${p.of}`, 'league rank'], [Math.round(p.avg).toLocaleString('en-US'), 'league average']],
+  });
+
+  // Roster timeline: current roster by TPE, then prospects.
+  const pids = await loadPidMap();
+  const rows = [...list].sort((a, b) => (a.kind === b.kind ? b.player.tpe - a.player.tpe : a.kind === 'roster' ? -1 : 1));
+  const posAbbr = (p) => ({ center: 'C', 'left wing': 'LW', 'right wing': 'RW', 'left defense': 'LD', 'right defense': 'RD', goalie: 'G' })[String(p).toLowerCase()] ?? p;
+  const cell = (e, s, i) => {
+    if (e.kind === 'prospect' && s < e.debut) return h('td', { class: 'plain', title: `${e.player.name}: in the SMJHL in S${s}` }, 'SMJHL');
+    if (!onTeam(e, s)) return h('td', { class: 'plain', title: `${e.player.name}: retired by S${s}` }, '–');
+    const v = e.tpeBySeason.get(s);
+    const prev = i === 0 ? e.player.tpe : e.tpeBySeason.get(seasons[i - 1]);
+    const d = e.kind === 'prospect' && s === e.debut ? null : v - (prev ?? v);
+    const step = d == null ? 3 : deltaStep(d);
+    const marks = [
+      e.kind === 'roster' && s === e.regressionStart ? 'R' : null,
+      e.final && s === cur ? 'F' : null,
+      e.kind === 'prospect' && s === e.debut ? 'D' : null,
+    ].filter(Boolean);
+    return h('td', {
+      class: 'cell',
+      style: { background: `var(--dv-${step})`, color: `var(--dv-${step}-ink)` },
+      title: `${e.player.name}, S${s}: ${Math.round(v).toLocaleString('en-US')} TPE`
+        + (d != null ? ` (${d >= 0 ? '+' : ''}${Math.round(d)} from ${i === 0 ? 'today' : `S${seasons[i - 1]}`})` : '')
+        + (marks.includes('R') ? ' · first regression season' : '') + (marks.includes('F') ? ' · final season' : '') + (marks.includes('D') ? ' · SHL debut' : ''),
+    }, Math.round(v).toLocaleString('en-US'), ...marks.map((m) => h('sup', { class: 'mark' }, m)));
+  };
+  const tr = (e) => {
+    const pid = e.player.pid;
+    return h('tr', {},
+      h('td', { class: 'who', title: e.player.name }, pids && pid ? h('a', { href: `player.html?pid=${pid}` }, e.player.name) : e.player.name,
+        h('span', { class: 'muted' }, `${posAbbr(e.player.pos)}${e.kind === 'prospect' ? ` · ${e.player.team ?? 'SMJHL'}` : ''}`)),
+      h('td', { class: 'plain' }, Math.round(e.player.tpe).toLocaleString('en-US')),
+      seasons.map((s, i) => cell(e, s, i)));
+  };
+  const roster = rows.filter((e) => e.kind === 'roster');
+  const prospects = rows.filter((e) => e.kind === 'prospect');
+  $('future-grid').replaceChildren(h('table', { class: 'heatmap future' },
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Player'), h('th', { scope: 'col' }, 'Now'), seasons.map((s) => h('th', { scope: 'col' }, s === cur ? `S${s} end` : `S${s}`)))),
+    h('tbody', {}, roster.map(tr),
+      prospects.length ? h('tr', {}, h('th', { scope: 'rowgroup', colspan: String(seasons.length + 2), class: 'group-row' }, `Prospects (${name} holds their SHL rights)`)) : null,
+      prospects.map(tr))));
+  $('scale-future').replaceChildren(
+    h('span', {}, 'Regression'),
+    h('span', { class: 'bar', 'aria-hidden': 'true' }, [0, 1, 2, 3, 4, 5, 6].map((st) => h('i', { style: { background: `var(--dv-${st})` } }))),
+    h('span', {}, 'Growth'),
+    h('span', {}, ' · change in TPE from the season before'),
+  );
+}
+
 // ---------- tabs + boot ----------
 let tabs;
 function renderVisible() {
   if (!current) return;
   if (!$('panel-overview').hidden) drawTrend();
+  if (!$('panel-future').hidden) renderFuture().catch((err) => $('future-facts').replaceChildren(h('p', { class: 'error' }, `Could not build the outlook (${err.message}).`)));
   if (!$('panel-players').hidden) renderGrid();
   if (!$('panel-history').hidden) {
     renderHistory();

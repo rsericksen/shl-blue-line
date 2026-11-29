@@ -352,7 +352,9 @@ export function renderLineChart(container, points, opts = {}) {
   f.svg.setAttribute('aria-label', opts.ariaLabel ?? 'Line chart');
   if (!points.length) return;
   const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
+  // Optional comparison series (e.g. the league average): drawn dashed and neutral.
+  const cmp = opts.compare?.points ?? [];
+  const ys = [...points.map((p) => p.y), ...cmp.map((p) => p.y)];
   const x0 = Math.min(...xs), x1 = Math.max(...xs);
   let lo = Math.min(0, ...ys), hi = Math.max(0, ...ys);
   if (opts.yDomain) [lo, hi] = opts.yDomain;
@@ -373,6 +375,12 @@ export function renderLineChart(container, points, opts = {}) {
   for (let v = x0; v <= x1; v += tickEvery) {
     const t = el('text', { x: x(v), y: f.height - 8, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--text-2)' }, f.svg);
     t.textContent = opts.xLabel ? opts.xLabel(v) : String(v);
+  }
+  if (cmp.length > 1) {
+    const dc = cmp.map((p, i) => `${i ? 'L' : 'M'}${x(p.x)},${y(p.y)}`).join('');
+    el('path', { d: dc, fill: 'none', stroke: 'var(--text-2)', 'stroke-width': 2, 'stroke-dasharray': '5 4', 'stroke-linecap': 'round' }, f.svg);
+    const lc = el('text', { x: Math.min(x(cmp.at(-1).x), f.width - f.m.right), y: y(cmp.at(-1).y) + 16, 'text-anchor': 'end', 'font-size': 12, fill: 'var(--text-2)' }, f.svg);
+    lc.textContent = opts.compare.label ?? '';
   }
   // Area wash between the line and zero, then the 2px line.
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.x)},${y(p.y)}`).join('');

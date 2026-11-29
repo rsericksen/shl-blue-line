@@ -29,6 +29,7 @@ const rows = players
     tpe: p.totalTPE,
     shlIndexID: indexIdFor(p, LEAGUES.SHL),
     smjhlIndexID: indexIdFor(p, LEAGUES.SMJHL),
+    rights: p.shlRightsTeamID ?? null, // SHL team (franchise ID) holding a junior player's rights
   }))
   .sort((a, b) => a.name.localeCompare(b.name));
 

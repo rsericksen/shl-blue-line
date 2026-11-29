@@ -40,6 +40,7 @@
       <div class="tabs" role="tablist" aria-label="Team views" id="tabs">
         <button type="button" role="tab" id="tab-overview" data-tab="overview" aria-controls="panel-overview">Overview</button>
         <button type="button" role="tab" id="tab-players" data-tab="players" aria-controls="panel-players">Players</button>
+        <button type="button" role="tab" id="tab-future" data-tab="future" aria-controls="panel-future">Future</button>
         <button type="button" role="tab" id="tab-history" data-tab="history" aria-controls="panel-history">History</button>
       </div>
 
@@ -68,6 +69,29 @@
           <h3 class="small" style="margin:16px 0 4px">Goalies</h3>
           <div class="table-scroll" id="grid-goalies"></div>
           <div class="scale" id="scale-players"></div>
+        </section>
+      </div>
+
+      <div id="panel-future" role="tabpanel" aria-labelledby="tab-future" tabindex="0" hidden>
+        <section class="card">
+          <h2>Future outlook</h2>
+          <p class="small muted" id="future-note"></p>
+          <dl class="facts" id="future-facts"></dl>
+        </section>
+        <section class="card">
+          <h2>Team TPE path</h2>
+          <p class="small muted">Sum of the team's top 20 projected TPE each season, against the average team projected the same way.</p>
+          <div class="chart-wrap" id="future-chart"></div>
+          <div class="chart-key" aria-hidden="true">
+            <span><svg viewBox="0 0 22 10"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg><span id="future-key-team">Team</span></span>
+            <span><svg viewBox="0 0 22 10"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--text-2)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/></svg>League average team</span>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Roster timeline</h2>
+          <p class="small muted">Projected TPE at the end of each season. Color shows the change from the season before: blue = growth, red = regression. <strong>R</strong> = first regression season, <strong>F</strong> = final season (retirement announced), <strong>D</strong> = SHL debut.</p>
+          <div class="table-scroll" id="future-grid"></div>
+          <div class="scale" id="scale-future"></div>
         </section>
       </div>
 

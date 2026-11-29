@@ -349,6 +349,9 @@ button.badge[aria-expanded="true"]::after { content: " ▴"; }
 .trophy-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
 .trophy-list li { padding: 3px 0; }
 tr.clickable { cursor: pointer; }
+.heatmap.future td.cell { min-width: 58px; padding: 0 4px; }
+.heatmap .mark { font-size: 10px; font-weight: 700; margin-left: 2px; }
+.heatmap th.group-row { text-align: left; padding: 14px 0 4px; font-size: 13px; color: var(--text-2); cursor: default; position: static; background: none; }
 tr.clickable:hover td { background: var(--accent-wash); }
 tr.is-selected td { font-weight: 600; }
 
