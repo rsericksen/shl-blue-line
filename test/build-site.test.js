@@ -1,0 +1,30 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { stamp } from '../scripts/build-site.mjs';
+
+test('stamps local scripts and stylesheets in HTML only', () => {
+  const html = '<link rel="stylesheet" href="css/site.css">\n<script type="module" src="js/player-page.js"></script>\n<a href="player.html">x</a>\n<link href="https://fonts.example/x.css">';
+  assert.equal(
+    stamp(html, '.html', 'abc'),
+    '<link rel="stylesheet" href="css/site.css?v=abc">\n<script type="module" src="js/player-page.js?v=abc"></script>\n<a href="player.html">x</a>\n<link href="https://fonts.example/x.css">',
+  );
+});
+
+test('stamps relative module imports and JSON paths in JS', () => {
+  const js = [
+    "import { a } from './api.js';",
+    "import { b } from \"../js/comps.js\";",
+    "const m = await import('./tabs.js');",
+    "fetch('config/rules.json'); get('data/shl-history.json');",
+    "fetch(`data/search-index.json`);",
+    "const url = 'https://portal.simulationhockey.com/api/v1/player';",
+  ].join('\n');
+  assert.equal(stamp(js, '.js', 'v1'), [
+    "import { a } from './api.js?v=v1';",
+    "import { b } from \"../js/comps.js?v=v1\";",
+    "const m = await import('./tabs.js?v=v1');",
+    "fetch('config/rules.json?v=v1'); get('data/shl-history.json?v=v1');",
+    "fetch(`data/search-index.json?v=v1`);",
+    "const url = 'https://portal.simulationhockey.com/api/v1/player';",
+  ].join('\n'));
+});

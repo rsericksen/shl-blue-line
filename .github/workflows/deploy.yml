@@ -1,0 +1,43 @@
+name: Deploy site
+
+# Publishes to GitHub Pages (Settings > Pages > Source: GitHub Actions).
+# Tests gate the deploy; scripts/build-site.mjs stamps ?v=<sha> on every asset so
+# browsers never mix new files with ones cached from the previous deploy.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # Called by refresh-data.yml after it commits new data (bot pushes don't
+  # trigger push workflows).
+  workflow_call:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # include a data commit made earlier in the calling workflow
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: node scripts/build-site.mjs _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

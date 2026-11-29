@@ -26,6 +26,16 @@ chat: `docs/handoff-plan.md` (don't redo the idea phase; build order is in there
 - `scripts/comps.mjs <pid>`: CLI comps report. `scripts/lib/http.mjs`: paced fetch + `.cache/`.
 - `css/site.css`: tokens for light/dark (dataviz-skill palette). Text uses text tokens.
 
+## Publishing
+- Pages source is GitHub Actions (`.github/workflows/deploy.yml`), not the branch.
+  Every push to main: `npm test` (gate) -> `scripts/build-site.mjs _site` -> deploy.
+- build-site copies index/player HTML, css, js, config, data into `_site/` and stamps
+  `?v=<sha>` on scripts, stylesheets, relative imports and `config/`/`data/` JSON paths
+  (Pages caches files 10 min; without it browsers mixed old JS with new HTML -> blank tabs).
+  Write new fetches/imports as plain literals ('data/x.json', './x.js') so they get stamped.
+- refresh-data.yml calls deploy.yml after committing data (bot pushes don't trigger push
+  workflows).
+
 ## Commands
 - `npm test` (node:test, no dependencies)
 - `npm run serve` then http://localhost:8000 (module scripts need http, not file://)
