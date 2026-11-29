@@ -28,3 +28,10 @@ test('stamps relative module imports and JSON paths in JS', () => {
     "const url = 'https://portal.simulationhockey.com/api/v1/player';",
   ].join('\n'));
 });
+
+test('every top-level page is published', async () => {
+  const { readdirSync } = await import('node:fs');
+  const { SITE_FILES } = await import('../scripts/build-site.mjs');
+  const pages = readdirSync(new URL('..', import.meta.url)).filter((f) => f.endsWith('.html') && !f.startsWith('_'));
+  for (const p of pages) assert.ok(SITE_FILES.includes(p), `${p} is missing from SITE_FILES in scripts/build-site.mjs`);
+});

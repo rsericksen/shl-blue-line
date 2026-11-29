@@ -1,21 +1,78 @@
 # Blue Line
 
-Tools for the Simulation Hockey League. A static site (GitHub Pages) that reads the
-league's public APIs from the browser.
+Fan-made career tools for the [Simulation Hockey League](https://simulationhockey.com) (SHL).
+Look up any player to see where their career is heading.
 
-**Now:** player search and a TPE projection page: season-by-season TPE, projected peak,
-regression start and a conservative/average/optimistic range, with a custom earn-rate
-slider. A career outlook card: production percentile by SHL year, chance of a Star or
-Solid outcome recomputed each year, and the most similar SHL careers and NHL careers/seasons.
+**Live site: https://rsericksen.github.io/shl-blue-line/** · [Guide](https://rsericksen.github.io/shl-blue-line/guide.html) · [What's new](https://rsericksen.github.io/shl-blue-line/whats-new.html)
+
+![A player page on Blue Line: key numbers, archetype badge and the Career outlook tab](docs/screenshot.png)
+
+## What it does
+
+- **Player search** by name or portal ID.
+- **Position and archetype badges:** a playing style (Sniper, Playmaker, Shutdown Defenseman, Workhorse…) from the shape of a player's recent stats.
+- **Outlook tab:** production percentile by SHL year, the chance of a Star or Solid career recomputed each year, and the most similar past SHL careers and NHL careers.
+- **Stats tab:** full SHL and SMJHL stat history (regular season and playoffs), projected production with likely ranges, and milestones with all-time and franchise ranks.
+- **TPE projection tab:** season-by-season TPE through regression, with conservative / average / optimistic scenarios and a custom earn rate.
+
+How to read all of it is in the [Guide](https://rsericksen.github.io/shl-blue-line/guide.html). Release history is in [`data/changelog.json`](data/changelog.json), shown on the What's new page.
+
+## Run it locally
+
+Requires Node 22+. There are no dependencies to install.
 
 ```sh
-npm test                       # model tests
-npm run serve                  # http://localhost:8000 (no caching)
-node scripts/project.mjs 2435  # projection in the terminal
+npm run serve                    # http://localhost:8000 (dev server with caching off)
+npm test                         # all tests (node:test)
+node scripts/project.mjs 2435    # TPE projection for a portal ID, in the terminal
+node scripts/comps.mjs 2435      # comps and outcome chances, in the terminal
 ```
 
-League rules used by the model live in `config/rules.json`. The regression table there
-is from a 2021 announcement and still needs confirming.
+Rebuild data (normally done by the daily Action):
 
-NHL comparisons use season stats from the NHL's public stats API (no logos or photos), for
-personal, non-commercial use. Not affiliated with the SHL or the NHL.
+```sh
+npm run build:index              # data/search-index.json   (player search)
+npm run build:shl                # data/shl-history.json    (every SHL season since S1; incremental)
+npm run build:nhl                # data/nhl-history.json    (NHL 2005-06 on; slow, paced requests)
+node scripts/eval-stat-model.mjs 88 90   # back-test the stat projections on past seasons
+```
+
+## How it fits together
+
+```
+SHL portal + index APIs ──live──────────────────────────► player pages (browser)
+        │
+        └─ daily GitHub Action ─► data/*.json ─► deploy ─► search, comps, ranks
+NHL stats API ── yearly ───────► data/nhl-history.json ─┘
+```
+
+- **Static site, no server or database.** Player pages call the SHL APIs straight from the browser (both allow it). History-heavy features (search, comps, ranks) read JSON files that a GitHub Action refreshes daily.
+- **Deploys:** every push to `main` runs the tests, then `scripts/build-site.mjs` builds the site and stamps a version on every script and data URL so browsers never mix old and new files, then publishes to GitHub Pages. A failing test blocks the deploy.
+- **Rules live in config, not code:** league rules (regression, earn-rate limits) in `config/rules.json`; comp, archetype and stat-projection settings in `config/comps.json`, `config/archetypes.json` and `config/stats.json`. Each notes where its numbers came from.
+- **Patch notes:** add an entry to `data/changelog.json` whenever something user-visible ships. A test checks the format and ordering.
+
+## Project layout
+
+| Path | What's there |
+|---|---|
+| `index.html`, `player.html`, `guide.html`, `whats-new.html` | The pages |
+| `js/projection.js` | TPE projection model (earn rate, regression, scenarios) |
+| `js/comps.js` | Percentiles, career outcomes, nearest-career comps, outcome chances |
+| `js/stat-model.js` | Projected production from similar past seasons |
+| `js/milestones.js` | Career totals, all-time and franchise ranks, next milestones |
+| `js/archetype.js` | Archetype badges |
+| `js/player-page.js`, `js/outlook.js`, `js/stats-tab.js`, `js/tabs.js`, `js/chart.js` | Player page UI |
+| `js/api.js` | SHL API calls |
+| `scripts/` | Data builders, deploy build, dev server, command-line tools |
+| `test/` | Tests for every model |
+| `.github/workflows/` | `deploy.yml` (publish on push), `refresh-data.yml` (daily data) |
+
+## Known limits
+
+- The regression schedule comes from a 2021 league announcement and hasn't been confirmed as current.
+- Projections assume a player stays active through their 22nd season.
+- Projected stats are ranges for a reason: tested on past seasons, real point totals land inside them about 81% of the time.
+
+## Credits and disclaimer
+
+Data comes from the SHL portal and index APIs and, for NHL comparisons, the NHL's public stats API (season stats only, no logos or photos), for personal, non-commercial use. Blue Line is a fan project and is not affiliated with the SHL or the NHL.

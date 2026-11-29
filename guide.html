@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide · Blue Line</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">Blue Line</a>
+    <nav>
+      <a href="./">Player search</a>
+      <a href="guide.html" aria-current="page">Guide</a>
+      <a href="whats-new.html">What's new</a>
+    </nav>
+  </header>
+  <main class="prose">
+    <h1>Guide</h1>
+    <p class="lead">Blue Line is a fan-made set of tools for the Simulation Hockey League (SHL). Look up any player to see where their career is heading: how their TPE will grow and regress, how they stack up against past players, what their stats might look like in future seasons, and where they rank in league and franchise history.</p>
+
+    <nav class="toc" aria-label="On this page">
+      <a href="#finding">Finding a player</a>
+      <a href="#header">Top of the player page</a>
+      <a href="#outlook">Outlook tab</a>
+      <a href="#stats">Stats tab</a>
+      <a href="#projection">TPE projection tab</a>
+      <a href="#reading">Reading the numbers</a>
+      <a href="#data">Where the data comes from</a>
+      <a href="#limits">Known limits</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+
+    <h2 id="finding">Finding a player</h2>
+    <p>Type a name (or part of one) on the <a href="./">search page</a>, or enter a portal player ID. Results show position, league, team and total TPE. Press Enter to open the top result.</p>
+
+    <h2 id="header">Top of the player page</h2>
+    <dl>
+      <dt>Position and archetype</dt>
+      <dd>The blue marker is the player's position (C, LW, RW, LD, RD or G). Next to it is their <strong>archetype</strong>: the playing style their last three SHL seasons look most like, such as Sniper, Playmaker, Power Forward, Grinder, Shutdown Defenseman, Brick Wall or Workhorse. It's based on the <em>shape</em> of their stats (which ones stand out compared to their own average), so a low-scoring player who hits a lot is a Grinder rather than just "below average". The numbers after it are the stats behind the pick, as percentiles. Players without an SHL season yet are Prospects. Hover the badge for details.</dd>
+      <dt>Key numbers</dt>
+      <dd>Total TPE (applied and banked), draft season, projected outcome, projected peak TPE with its range, the season regression starts, and how far the projection runs. These stay visible whichever tab is open.</dd>
+    </dl>
+
+    <h2 id="outlook">Outlook tab</h2>
+    <p>Who does this career look like, and where is it likely to end up?</p>
+    <dl>
+      <dt>Projected outcome</dt>
+      <dd>The likely career result (Star, Solid, Average or Depth), based on the 30 past SHL careers that looked most similar at the same stage. Finished careers show their actual outcome instead.</dd>
+      <dt>Production by SHL year</dt>
+      <dd>Each SHL season as a percentile among players at the same position: points per game for skaters, save percentage for goalies. 50 is the league median. A faded column is the season in progress.</dd>
+      <dt>Chance of outcome</dt>
+      <dd>The chance of a Star career and of a Solid-or-better career, recomputed after each season. Early on these lean on few seasons and move a lot.</dd>
+      <dt>Outcome mix</dt>
+      <dd>How the 30 most similar completed careers actually turned out.</dd>
+      <dt>SHL and NHL comps</dt>
+      <dd>The past SHL careers (since S53) and NHL careers (debuts since 2005-06) whose first seasons looked most like this player's, with how similar they are and how they turned out. "Plays like" matches just the current season against single NHL seasons. These are the most similar statistical profiles, not predictions.</dd>
+    </dl>
+
+    <h2 id="stats">Stats tab</h2>
+    <dl>
+      <dt>Stat history</dt>
+      <dd>Every SHL and SMJHL season, with a switch between regular season and playoffs, and career totals per league.</dd>
+      <dt>Projected production</dt>
+      <dd>Goals, assists, points, shots and ice time for each future season (goalies: wins, save percentage and goals-against average), each as a typical value with a likely range. It follows the TPE scenario chosen on the TPE projection tab. Players still in the SMJHL are assumed to debut in the SHL after four junior seasons, which is when most players move up.</dd>
+      <dt>Not projected on purpose</dt>
+      <dd>Hits, blocks, penalty minutes and plus/minus depend on a player's build, role and team, not on TPE, so any projection would be a guess. Ice time and goalie wins are projected but less reliable.</dd>
+      <dt>Milestones and ranks</dt>
+      <dd>For points, goals, assists and games (goalies: wins, shutouts and games): the career total, the next milestone and how many more are needed, when it's likely to happen, and the player's rank all-time and in franchise history, with who they'll pass next. Franchise history follows a team through relocations and renames. The franchise is the current team, or for retired players the team they played the most games for.</dd>
+    </dl>
+
+    <h2 id="projection">TPE projection tab</h2>
+    <dl>
+      <dt>Scenarios</dt>
+      <dd>Conservative, Average and Optimistic earn rates, plus Custom with a slider. The average rate comes from the player's recent SHL seasons when there are at least two. Otherwise it blends their earning so far with the league-typical 150 TPE per season. No scenario goes above 250 TPE per season, about the most any player sustains.</dd>
+      <dt>Regression</dt>
+      <dd>Regression starts in a player's 10th season, counting the draft season as the first. Each season after that, a share of total TPE is lost before new TPE is added. The share grows from 10% to 30% over a long career.</dd>
+      <dt>Chart and table</dt>
+      <dd>Solid line: actual TPE. Dashed line: projection. Shaded band: conservative to optimistic. The table lists every season with TPE lost to regression and TPE earned.</dd>
+    </dl>
+
+    <h2 id="reading">Reading the numbers</h2>
+    <dl>
+      <dt>Percentile</dt>
+      <dd>Where a player sits among players at the same position in the same season, from 0 to 100. 90 means better than about 90% of them. Players need at least a quarter of the season's games to count.</dd>
+      <dt>Typical value and likely range</dt>
+      <dd>Shown as "58 (43–77)". The typical value is the middle outcome among the most similar past seasons; the likely range runs from their 10th to 90th percentile. Tested on past seasons, real point totals landed inside the range about 81% of the time.</dd>
+      <dt>Similarity</dt>
+      <dd>How close two players' percentile profiles are, out of 100. Above 85% is a close match.</dd>
+    </dl>
+    <table class="outcomes">
+      <caption>Career outcomes, based on a player's second-best season (points per game for skaters, save percentage for goalies)</caption>
+      <thead><tr><th scope="col">Outcome</th><th scope="col">Means</th></tr></thead>
+      <tbody>
+        <tr><td><i class="icon" style="background:var(--o-star);color:var(--o-star-ink)">★</i> Star</td><td>Second-best season at or above the 90th percentile</td></tr>
+        <tr><td><i class="icon" style="background:var(--o-solid);color:var(--o-solid-ink)">●</i> Solid</td><td>70th to 90th percentile</td></tr>
+        <tr><td><i class="icon" style="background:var(--o-average);color:var(--o-average-ink)">◐</i> Average</td><td>40th to 70th percentile</td></tr>
+        <tr><td><i class="icon" style="background:var(--o-depth);color:var(--o-depth-ink)">○</i> Depth</td><td>Below the 40th percentile</td></tr>
+        <tr><td><i class="icon" style="background:var(--o-short);color:var(--o-short-ink)">×</i> Short career</td><td>Fewer than 4 SHL seasons (or under 200 NHL games for NHL comps)</td></tr>
+        <tr><td><i class="icon" style="background:var(--o-developing);color:var(--o-developing-ink)">↗</i> Developing</td><td>Still active and not yet established</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="data">Where the data comes from</h2>
+    <ul>
+      <li><strong>Player records and current stats:</strong> read live from the SHL portal and index each time a page opens.</li>
+      <li><strong>League history</strong> (comps, ranks, search): every SHL season since S1, refreshed daily. TPE history starts at S53, so SHL comps use careers from S53 on.</li>
+      <li><strong>NHL comps:</strong> NHL regular-season stats from 2005-06 to 2025-26, refreshed once a year. Stats only: no logos or photos.</li>
+    </ul>
+
+    <h2 id="limits">Known limits</h2>
+    <ul>
+      <li>The regression schedule comes from a 2021 league announcement and hasn't been confirmed as current. If the league changes it, projections will be off until the site is updated.</li>
+      <li>Projections assume the player stays active and plays every season through their 22nd. Real careers often end sooner.</li>
+      <li>Sim results are noisy. A season outside the likely range isn't a bug; about 1 in 5 seasons should land outside it.</li>
+      <li>Ranks and comps use the daily history file, so they can trail live stats by up to a day. Your own totals are always live.</li>
+      <li>Blue Line is a fan project, not affiliated with the SHL or the NHL.</li>
+    </ul>
+
+    <h2 id="faq">FAQ</h2>
+    <dl>
+      <dt>Why doesn't my projection match my own planning?</dt>
+      <dd>It projects your past earning rate forward. Use the Custom scenario on the TPE projection tab to set your own rate. The Stats tab follows whichever scenario you pick.</dd>
+      <dt>Why did I get that archetype?</dt>
+      <dd>It reflects how your recent stats are shaped compared to others at your position, not your ratings or build. It can change as your stats change, especially early in a career.</dd>
+      <dt>How often does it update?</dt>
+      <dd>Player pages are live. League history, ranks and search update once a day. NHL data updates once a year.</dd>
+      <dt>Something looks wrong.</dt>
+      <dd>Try a hard refresh first (Cmd+Shift+R or Ctrl+Shift+R). If it's still wrong, let the site owner know which player and tab.</dd>
+    </dl>
+  </main>
+</body>
+</html>

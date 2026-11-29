@@ -1,0 +1,56 @@
+{
+  "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
+  "entries": [
+    {
+      "version": "0.5",
+      "date": "2026-11-28",
+      "title": "Guide and patch notes",
+      "items": [
+        "New Guide page: what every number, tab and badge means, where the data comes from, and known limits.",
+        "New What's new page with patch notes for every release; the latest one also appears on the homepage.",
+        "Every page now links to the Guide and What's new from the top bar."
+      ]
+    },
+    {
+      "version": "0.4",
+      "date": "2026-11-28",
+      "title": "Stats tab, archetypes and franchise ranks",
+      "items": [
+        "New Stats tab: every SHL and SMJHL season, regular season and playoffs, with career totals.",
+        "Projected production for future seasons: goals, assists, points, shots and ice time as a typical value with a likely range, following your chosen TPE scenario.",
+        "Milestones and ranks: how many more you need for the next milestone, your all-time SHL rank and your franchise rank, and who you'll pass next.",
+        "Franchise history follows relocations and renames (for example, San Francisco includes its Portland years).",
+        "Every player gets a position marker and an archetype badge (Sniper, Playmaker, Shutdown Defenseman, Workhorse and more) based on their recent stats."
+      ]
+    },
+    {
+      "version": "0.3",
+      "date": "2026-11-28",
+      "title": "Tabs and more realistic projections for new players",
+      "items": [
+        "Player pages are now split into tabs, with the key numbers always visible at the top. Each tab has its own link (for example #projection).",
+        "Fixed brand-new players projecting impossible TPE (one goalie showed a 4,000+ peak). Rates now use time since the account was created, lean on the league-typical rate when there's little history, and are capped at 250 TPE per season.",
+        "Projections warn if a peak would beat the highest TPE any SHL player has reached."
+      ]
+    },
+    {
+      "version": "0.2",
+      "date": "2026-11-28",
+      "title": "Career outlook and NHL comps",
+      "items": [
+        "New Career outlook: production percentile by SHL year, chance of a Star or Solid career recomputed each year, and the outcomes of the most similar past SHL careers.",
+        "SHL comps: the five past careers that looked most like yours at the same stage.",
+        "NHL comps: the most similar NHL careers and the NHL season your current season plays like."
+      ]
+    },
+    {
+      "version": "0.1",
+      "date": "2026-11-28",
+      "title": "First release",
+      "items": [
+        "Player search by name or portal ID.",
+        "TPE projection: season-by-season TPE with conservative, average and optimistic scenarios, a custom earn rate, projected peak and regression start."
+      ]
+    }
+  ]
+}

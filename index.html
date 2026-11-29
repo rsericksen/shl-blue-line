@@ -9,7 +9,11 @@
 <body>
   <header class="site-header">
     <a class="brand" href="./">Blue Line</a>
-    <nav><a href="./">Player search</a></nav>
+    <nav>
+      <a href="./" aria-current="page">Player search</a>
+      <a href="guide.html">Guide</a>
+      <a href="whats-new.html">What's new</a>
+    </nav>
   </header>
   <main>
     <h1>Find a player</h1>
@@ -21,6 +25,16 @@
       <p id="status" class="small muted" aria-live="polite"></p>
       <ul id="results" class="results"></ul>
     </section>
+
+    <section class="card latest" id="latest" hidden aria-labelledby="latest-title">
+      <div class="card-head">
+        <h2 id="latest-title">Latest update</h2>
+        <a href="whats-new.html" class="small">All patch notes</a>
+      </div>
+      <div id="latest-entry"></div>
+    </section>
+
+    <p class="small muted intro-links">New here? The <a href="guide.html">Guide</a> explains every number on the player pages.</p>
   </main>
   <script>
     // If the page script never starts (e.g. a module failed to load), say so instead of
@@ -35,5 +49,6 @@
     }, 15000);
   </script>
   <script type="module" src="js/search.js"></script>
+  <script type="module" src="js/latest.js"></script>
 </body>
 </html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What's new · Blue Line</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">Blue Line</a>
+    <nav>
+      <a href="./">Player search</a>
+      <a href="guide.html">Guide</a>
+      <a href="whats-new.html" aria-current="page">What's new</a>
+    </nav>
+  </header>
+  <main class="prose">
+    <h1>What's new</h1>
+    <p class="muted">Patch notes for Blue Line, newest first.</p>
+    <p id="status" class="muted" aria-live="polite">Loading…</p>
+    <div id="entries"></div>
+  </main>
+  <script>
+    setTimeout(function () {
+      if (window.__blueLineStarted) return;
+      var s = document.getElementById('status');
+      if (!s) return;
+      s.hidden = false;
+      s.className = 'error';
+      s.textContent = "This page didn't start. Try a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).";
+    }, 15000);
+  </script>
+  <script type="module" src="js/whats-new.js"></script>
+</body>
+</html>
