@@ -28,7 +28,8 @@ jobs:
       - run: node scripts/build-search-index.mjs
       # Daily TPE snapshot: history can't be backfilled, so this runs before anything slower.
       - run: node scripts/build-tpe-snapshot.mjs
-      - run: node scripts/build-shl-history.mjs
+      - run: node scripts/build-league-history.mjs --league 0
+      - run: node scripts/build-league-history.mjs --league 1
       - run: node scripts/build-team-history.mjs
       - run: node scripts/build-champions.mjs
       - if: github.event.schedule == '40 10 15 7 *' || inputs.nhl

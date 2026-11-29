@@ -352,6 +352,24 @@ tr.clickable { cursor: pointer; }
 tr.clickable:hover td { background: var(--accent-wash); }
 tr.is-selected td { font-weight: 600; }
 
+/* Leaders */
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 8px 0 4px; }
+.filter-bar label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-2); }
+.board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.board h3 { font-size: 14px; margin: 0 0 6px; }
+.board ol, ol.board { list-style: none; margin: 0; padding: 0; }
+.board li { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--grid); font-size: 14px; }
+.board .rk { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.board .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board .who .muted { font-size: 12px; }
+.board .val { font-weight: 600; font-variant-numeric: tabular-nums; }
+ol.board.earners { columns: 2 260px; column-gap: 24px; }
+ol.board.earners li { break-inside: avoid; }
+.leaders-table th.sortable { cursor: pointer; user-select: none; }
+.leaders-table th[aria-sort] { color: var(--text); }
+.leaders-table td.sorted { font-weight: 600; }
+.leaders-table td:nth-child(2), .leaders-table th:nth-child(2) { text-align: left; }
+
 /* Career outlook */
 .outlook-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 4px; }
 .outcome-pill {

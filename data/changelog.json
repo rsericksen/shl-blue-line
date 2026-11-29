@@ -2,6 +2,18 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.10",
+      "date": "2026-11-29",
+      "title": "Leaders",
+      "items": [
+        "New Leaders page: top 10 in points, goals, assists, points per game, plus/minus, shots, hits, blocks, penalty minutes, games and TPE (goalies: wins, shutouts, save %, GAA, games), or a sortable table of the top 100.",
+        "Filter by league (SHL or SMJHL), season or all-time, the whole league or one franchise (including its former names and cities), and position.",
+        "Top TPE earners over the last 7 or 30 days, from the daily TPE tracking. Fills in as history builds up.",
+        "Every view has its own link, so you can share a leaderboard.",
+        "SMJHL players in leaderboards link to their player pages."
+      ]
+    },
+    {
       "version": "0.9",
       "date": "2026-11-29",
       "title": "Daily TPE tracking",

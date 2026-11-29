@@ -1,16 +1,21 @@
 #!/usr/bin/env node
-// Builds data/shl-history.json: every SHL regular-season player-season (stats from
+// Builds data/shl-history.json (--league 0, default) or data/smjhl-history.json (--league 1):
+// every regular-season player-season in that league (stats from
 // S1, applied TPE from S53) in a compact row format. Completed seasons already in
 // the file are kept; the current season and any missing ones are refetched.
 // `tid` is the index team ID, which is stable per franchise across relocations
 // (e.g. 12 = POR in S30, SFP later), so franchise ranks survive moves and renames.
-//   node scripts/build-shl-history.mjs [--full]
+//   node scripts/build-league-history.mjs [--league 0|1] [--full]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { politeJSON } from './lib/http.mjs';
 import { sameName } from '../js/names.js';
 
 const INDEX = 'https://index.simulationhockey.com/api/v1';
-const OUT = new URL('../data/shl-history.json', import.meta.url);
+const leagueArg = process.argv.indexOf('--league');
+const LEAGUE = leagueArg >= 0 ? Number(process.argv[leagueArg + 1]) : 0;
+const FILES = { 0: 'shl-history.json', 1: 'smjhl-history.json' };
+if (!(LEAGUE in FILES)) throw new Error(`--league must be 0 (SHL) or 1 (SMJHL), got ${LEAGUE}`);
+const OUT = new URL(`../data/${FILES[LEAGUE]}`, import.meta.url);
 const FIRST_STATS_SEASON = 1;
 const FIRST_RATINGS_SEASON = 53;
 
@@ -18,12 +23,12 @@ export const SKATER_FIELDS = ['id', 'season', 'pos', 'gp', 'g', 'a', 'pm', 'pim'
 export const GOALIE_FIELDS = ['id', 'season', 'gp', 'min', 'sa', 'ga', 'w', 'tpe', 'so', 'tid'];
 
 const full = process.argv.includes('--full');
-const teams = await politeJSON(`${INDEX}/teams?league=0`);
+const teams = await politeJSON(`${INDEX}/teams?league=0`); // the season number is shared by all leagues
 const currentSeason = teams[0].season;
 
 let prev = !full && existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : null;
 // A file written with older fields can't be extended row by row; rebuild it.
-if (prev && (prev.skaterFields.join() !== SKATER_FIELDS.join() || prev.goalieFields.join() !== GOALIE_FIELDS.join())) {
+if (prev && (prev.skaterFields.join() !== SKATER_FIELDS.join() || prev.goalieFields.join() !== GOALIE_FIELDS.join() || !prev.seasonTeams)) {
   console.log('Field layout changed; rebuilding all seasons.');
   prev = null;
 }
@@ -32,6 +37,7 @@ const have = new Set(prev ? keep(prev.skaters).map((r) => r[1]) : []);
 
 const names = prev ? { ...prev.names } : {};
 const franchises = prev?.franchises ? { ...prev.franchises } : {};
+const seasonTeams = prev?.seasonTeams ? { ...prev.seasonTeams } : {};
 const skaters = prev ? keep(prev.skaters) : [];
 const goalies = prev ? keep(prev.goalies) : [];
 // Row-level names (parallel arrays) for spotting reused IDs; kept rows use the names table.
@@ -43,7 +49,7 @@ const posCode = (p) => (p === 'LD' || p === 'RD' || p === 'D' ? 'D' : p);
 
 for (let season = FIRST_STATS_SEASON; season <= currentSeason; season++) {
   if (have.has(season) && season < currentSeason) continue;
-  const q = `league=0&season=${season}`;
+  const q = `league=${LEAGUE}&season=${season}`;
   const [ps, gs, pr, gr, ts] = await Promise.all([
     politeJSON(`${INDEX}/players/stats?${q}&type=regular`),
     politeJSON(`${INDEX}/goalies/stats?${q}&type=regular`),
@@ -74,6 +80,8 @@ for (let season = FIRST_STATS_SEASON; season <= currentSeason; season++) {
   }
   // Seasons run oldest to newest, so each franchise ends with its latest name.
   for (const t of ts) franchises[t.id] = { name: t.name, abbr: t.abbreviation };
+  // Team abbreviation per franchise ID for this season (for showing a player's team that season).
+  seasonTeams[season] = Object.fromEntries(ts.map((t) => [t.id, t.abbreviation]));
   process.stdout.write(`S${season} `);
 }
 
@@ -122,7 +130,9 @@ writeFileSync(OUT, JSON.stringify({
   skaterFields: SKATER_FIELDS,
   goalieFields: GOALIE_FIELDS,
   names,
+  league: LEAGUE,
   franchises, // current name/abbreviation per franchise (team) ID
+  seasonTeams, // { season: { tid: abbreviation } }
   skaters,
   goalies,
 }));

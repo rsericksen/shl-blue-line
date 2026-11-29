@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leaders · Blue Line</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Blue Line home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="2" y="2" width="28" height="28" rx="7.5" fill="var(--accent)"/><rect x="11.5" y="2" width="4" height="28" fill="#fff"/><path d="M5.5 24 C 10 23, 16 21.5, 20 16.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/><circle cx="22.6" cy="13.6" r="3.4" fill="#fff"/></svg><span>Blue Line</span></a>
+    <nav>
+      <a href="./">Player search</a>
+      <a href="teams.html">Teams</a>
+      <a href="leaders.html" aria-current="page">Leaders</a>
+      <a href="guide.html">Guide</a>
+      <a href="whats-new.html">What's new</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Leaders</h1>
+    <p id="status" class="muted" aria-live="polite">Loading leaders…</p>
+
+    <div id="content" hidden>
+      <div class="filter-bar" role="group" aria-label="Leaderboard filters">
+        <label>League <select id="f-league"><option value="0">SHL</option><option value="1">SMJHL</option></select></label>
+        <label>Season <select id="f-season"></select></label>
+        <label>Team <select id="f-team"></select></label>
+        <div class="segmented" role="group" aria-label="Position" id="f-pos"></div>
+        <div class="segmented" role="group" aria-label="View" id="f-view"></div>
+      </div>
+
+      <section class="card" id="earners-card">
+        <div class="card-head">
+          <h2>Top TPE earners</h2>
+          <div class="segmented" role="group" aria-label="Earning window" id="f-window"></div>
+        </div>
+        <div id="earners"></div>
+      </section>
+
+      <section class="card">
+        <h2 id="board-title">Leaders</h2>
+        <p class="small muted" id="board-note"></p>
+        <div id="boards"></div>
+      </section>
+    </div>
+  </main>
+  <script>
+    setTimeout(function () {
+      if (window.__blueLineStarted) return;
+      var s = document.getElementById('status');
+      if (!s) return;
+      s.hidden = false; s.className = 'error';
+      s.textContent = "This page didn't start. Try a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).";
+    }, 15000);
+  </script>
+  <script type="module" src="js/leaders-page.js"></script>
+</body>
+</html>

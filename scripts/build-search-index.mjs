@@ -28,6 +28,7 @@ const rows = players
     draft: p.draftSeason,
     tpe: p.totalTPE,
     shlIndexID: indexIdFor(p, LEAGUES.SHL),
+    smjhlIndexID: indexIdFor(p, LEAGUES.SMJHL),
   }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
