@@ -8,7 +8,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFi
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const SITE_FILES = ['index.html', 'player.html', 'guide.html', 'whats-new.html', 'css', 'js', 'config', 'data'];
+export const SITE_FILES = ['index.html', 'player.html', 'teams.html', 'team.html', 'guide.html', 'whats-new.html', 'css', 'js', 'config', 'data'];
 
 /** Add ?v= to local asset references in HTML, JS module imports and JSON fetch paths. */
 export function stamp(text, ext, version) {

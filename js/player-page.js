@@ -276,7 +276,16 @@ async function main() {
   const where = player.status === 'retired'
     ? 'Retired'
     : [player.currentLeague, team?.name].filter(Boolean).join(' · ') || 'Unassigned';
-  $('subtitle').textContent = `${where} · portal ID ${player.pid}`;
+  // Team name links to its team page (SHL teams only; IDs are index team IDs).
+  const sub = $('subtitle');
+  if (team && player.currentLeague === 'SHL') {
+    const link = document.createElement('a');
+    link.href = `team.html?team=${team.id}`;
+    link.textContent = team.name;
+    sub.replaceChildren(`${player.currentLeague} · `, link, ` · portal ID ${player.pid}`);
+  } else {
+    sub.textContent = `${where} · portal ID ${player.pid}`;
+  }
   renderIdentity(player);
 
   $('rate-range').addEventListener('input', (e) => setCustomRate(e.target.value));

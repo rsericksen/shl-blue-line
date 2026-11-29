@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teams · Blue Line</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">Blue Line</a>
+    <nav>
+      <a href="./">Player search</a>
+      <a href="teams.html" aria-current="page">Teams</a>
+      <a href="guide.html">Guide</a>
+      <a href="whats-new.html">What's new</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Teams</h1>
+    <p class="muted">Team stats, player effectiveness and franchise history, for this season or any past one.</p>
+    <section class="card">
+      <label for="q" class="small muted">Team or city (current or former names)</label>
+      <input id="q" type="search" autocomplete="off" placeholder="e.g. Pride, San Francisco or Portland" autofocus>
+      <p id="status" class="small muted" aria-live="polite">Loading teams…</p>
+      <ul id="teams" class="team-list"></ul>
+    </section>
+  </main>
+  <script>
+    setTimeout(function () {
+      if (window.__blueLineStarted) return;
+      var s = document.getElementById('status');
+      if (!s) return;
+      s.hidden = false; s.className = 'error';
+      s.textContent = "This page didn't start. Try a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).";
+    }, 15000);
+  </script>
+  <script type="module" src="js/teams-page.js"></script>
+</body>
+</html>

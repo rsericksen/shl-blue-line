@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team · Blue Line</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">Blue Line</a>
+    <nav>
+      <a href="./">Player search</a>
+      <a href="teams.html">Teams</a>
+      <a href="guide.html">Guide</a>
+      <a href="whats-new.html">What's new</a>
+    </nav>
+  </header>
+  <main>
+    <p id="status" class="muted" aria-live="polite">Loading team…</p>
+
+    <div id="content" hidden>
+      <div class="team-head">
+        <i class="team-swatch" id="swatch" aria-hidden="true"></i>
+        <div>
+          <h1 id="name"></h1>
+          <p id="subtitle" class="muted" style="margin:2px 0 0"></p>
+        </div>
+        <label class="season-pick">Season <select id="season"></select></label>
+      </div>
+
+      <section class="card" aria-label="Key numbers">
+        <dl class="facts" id="facts"></dl>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="Team views" id="tabs">
+        <button type="button" role="tab" id="tab-overview" data-tab="overview" aria-controls="panel-overview">Overview</button>
+        <button type="button" role="tab" id="tab-players" data-tab="players" aria-controls="panel-players">Players</button>
+        <button type="button" role="tab" id="tab-history" data-tab="history" aria-controls="panel-history">History</button>
+      </div>
+
+      <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0" hidden>
+        <section class="card">
+          <h2>Team profile</h2>
+          <p class="small muted" id="tiles-note"></p>
+          <div class="tile-groups" id="tiles"></div>
+          <div class="scale" id="scale-overview"></div>
+        </section>
+        <section class="card" id="trend-card">
+          <h2>Goal differential through the season</h2>
+          <p class="small muted" id="trend-note"></p>
+          <div class="chart-wrap" id="trend"></div>
+        </section>
+      </div>
+
+      <div id="panel-players" role="tabpanel" aria-labelledby="tab-players" tabindex="0" hidden>
+        <section class="card">
+          <div class="card-head">
+            <h2>Player effectiveness</h2>
+            <div class="segmented" role="group" aria-label="Cell values" id="grid-mode"></div>
+          </div>
+          <p class="small muted" id="grid-note"></p>
+          <div class="table-scroll" id="grid-skaters"></div>
+          <h3 class="small" style="margin:16px 0 4px">Goalies</h3>
+          <div class="table-scroll" id="grid-goalies"></div>
+          <div class="scale" id="scale-players"></div>
+        </section>
+      </div>
+
+      <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0" hidden>
+        <section class="card">
+          <h2>Franchise record by season</h2>
+          <div class="chart-wrap" id="history-chart"></div>
+          <p class="small muted">Points % = points earned out of the maximum possible. Click a season to view it.</p>
+          <div class="table-scroll" id="history-table"></div>
+        </section>
+        <section class="card">
+          <h2>Franchise leaders</h2>
+          <p class="small muted">Regular season, all seasons with this franchise (including past names and cities).</p>
+          <div class="leaders" id="leaders"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script>
+    setTimeout(function () {
+      if (window.__blueLineStarted) return;
+      var s = document.getElementById('status');
+      if (!s) return;
+      s.hidden = false; s.className = 'error';
+      s.textContent = "This page didn't start. Try a hard refresh (Cmd+Shift+R or Ctrl+Shift+R).";
+    }, 15000);
+  </script>
+  <script type="module" src="js/team-page.js"></script>
+</body>
+</html>

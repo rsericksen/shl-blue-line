@@ -2,6 +2,19 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.6",
+      "date": "2026-11-28",
+      "title": "Team pages",
+      "items": [
+        "New Teams page: search any team by name or city, including former names (Portland finds San Francisco).",
+        "Team pages for every season a franchise has played, with a season picker.",
+        "Team profile: color-coded percentile tiles for results, offense, defense, special teams and physical play, plus the season's running goal differential game by game.",
+        "Player effectiveness grid: every player's percentile in scoring, shots, Corsi, on-ice goals, hits, blocks, takeaways, sim ratings and ice time against the whole league at their position. Sortable, with a values view.",
+        "Franchise history: points percentage and record for every season, and the franchise's all-time leaders.",
+        "Team names on player pages now link to their team page."
+      ]
+    },
+    {
       "version": "0.5",
       "date": "2026-11-28",
       "title": "Guide and patch notes",

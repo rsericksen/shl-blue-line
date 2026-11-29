@@ -1,0 +1,327 @@
+// Team page: header + key numbers for a chosen season, then tabs for the team profile
+// (percentile tiles + goal-differential trend), the player effectiveness grid, and
+// franchise history. Season data loads live from the index API; history from data files.
+import { divergingStep, renderLineChart } from './chart.js';
+import { careerTotals } from './milestones.js';
+import { setupTabs } from './tabs.js';
+import { loadTeamHistory } from './team-history.js';
+import { franchiseLeaders, franchiseSeasons, playerGrid, seasonTrend, teamContexts, teamTiles } from './team-model.js';
+
+window.__blueLineStarted = true;
+const INDEX = 'https://index.simulationhockey.com/api/v1';
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const tid = Number(params.get('team'));
+
+const FMT = {
+  pct1: (v) => `${(v * 100).toFixed(1)}%`,
+  pct1raw: (v) => `${Number(v).toFixed(1)}%`,
+  dec1: (v) => Number(v).toFixed(1),
+  dec2: (v) => Number(v).toFixed(2),
+  signed1: (v) => `${v > 0 ? '+' : ''}${Number(v).toFixed(1)}`,
+  signed2: (v) => `${v > 0 ? '+' : ''}${Number(v).toFixed(2)}`,
+  sv: (v) => Number(v).toFixed(3).replace(/^0/, ''),
+  int: (v) => Math.round(v).toLocaleString('en-US'),
+};
+const fmtVal = (f, v) => (v == null || Number.isNaN(v) ? '–' : FMT[f](v));
+const ord = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`; };
+
+function h(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') node.className = v;
+    else if (k === 'style') Object.assign(node.style, v);
+    else node.setAttribute(k, v);
+  }
+  for (const c of children.flat()) if (c != null) node.append(c);
+  return node;
+}
+const fact = (label, value, sub) => h('div', {}, h('dt', {}, label), h('dd', {}, value, sub ? h('span', { class: 'sub' }, sub) : null));
+
+function scaleLegend(target, text) {
+  target.replaceChildren(
+    h('span', {}, 'Worse'),
+    h('span', { class: 'bar', 'aria-hidden': 'true' }, [0, 1, 2, 3, 4, 5, 6].map((s) => h('i', { style: { background: `var(--dv-${s})` } }))),
+    h('span', {}, 'Better'),
+    h('span', {}, ` · ${text}`),
+  );
+}
+
+// ---------- data ----------
+const seasonCache = new Map();
+async function getJSON(path) {
+  const r = await fetch(`${INDEX}${path}`);
+  if (!r.ok) throw new Error(`${r.status} from ${path}`);
+  return r.json();
+}
+function loadSeason(season) {
+  if (!seasonCache.has(season)) {
+    const q = `league=0&season=${season}`;
+    seasonCache.set(season, Promise.all([
+      getJSON(`/teams?${q}`),
+      season >= 66 ? getJSON(`/teams/stats?${q}`).catch(() => []) : [],
+      getJSON(`/players/stats?${q}&type=regular`),
+      getJSON(`/goalies/stats?${q}&type=regular`),
+      season >= 53 ? getJSON(`/schedule?${q}`).catch(() => []) : [],
+    ]).then(([teams, teamStats, skaters, goalies, schedule]) => ({ teams, teamStats, skaters, goalies, schedule })));
+  }
+  return seasonCache.get(season);
+}
+let shlHistory; // lazy: franchise leaders
+const loadShlHistory = () => (shlHistory ??= fetch('data/shl-history.json').then((r) => r.json()));
+let pidByIndex; // lazy: links to player pages
+const loadPidMap = () => (pidByIndex ??= fetch('data/search-index.json').then((r) => r.json())
+  .then((d) => new Map(d.players.filter((p) => p.shlIndexID != null).map((p) => [p.shlIndexID, p.pid])))
+  .catch(() => new Map()));
+
+// ---------- state ----------
+let hist;
+let season;
+let current; // { standing, data, contexts, abbr }
+let gridMode = 'pct';
+let gridSort = { table: 'skaters', key: null, dir: -1 };
+
+async function selectSeason(s, { push = true } = {}) {
+  season = s;
+  $('season').value = String(s);
+  if (push) {
+    const u = new URL(location.href);
+    u.searchParams.set('season', String(s));
+    history.replaceState(null, '', u);
+  }
+  const standing = hist.rows.find((r) => r.season === s && r.tid === tid);
+  renderHeader(standing);
+  $('tiles').replaceChildren(h('p', { class: 'muted' }, `Loading S${s}…`));
+  let data;
+  try {
+    data = await loadSeason(s);
+  } catch (err) {
+    $('tiles').replaceChildren(h('p', { class: 'error' }, `Could not load S${s} (${err.message}).`));
+    return;
+  }
+  if (season !== s) return; // a newer selection won
+  const standings = hist.rows.filter((r) => r.season === s);
+  const contexts = teamContexts({ standings, teams: data.teams, teamStats: Array.isArray(data.teamStats) ? data.teamStats : [], skaters: data.skaters, goalies: data.goalies });
+  const abbr = contexts.find((c) => c.tid === tid)?.abbr ?? standing.abbr;
+  current = { standing, data, contexts, abbr };
+  renderTiles();
+  renderVisible();
+}
+
+function renderHeader(st) {
+  const f = hist.franchises[tid];
+  document.title = `${st.name} S${st.season} · Blue Line`;
+  $('name').textContent = st.name;
+  $('swatch').style.background = f?.colors?.primary ?? 'var(--axis)';
+  const formerly = [...new Set(hist.rows.filter((r) => r.tid === tid && r.name !== st.name).map((r) => r.name))];
+  $('subtitle').textContent = `S${st.season}${formerly.length ? ` · franchise also played as ${formerly.join(', ')}` : ''}`;
+  const pct = st.pts / (2 * st.gp);
+  const diff = st.gf - st.ga;
+  $('facts').replaceChildren(
+    fact('Record', `${st.w}-${st.l}-${st.otl}`, `${st.gp} games`),
+    fact('Points', String(st.pts), `${(pct * 100).toFixed(1)}% of possible`),
+    fact('League rank', `${ord(st.pos)}`, `of ${st.teams} teams`),
+    fact('Goals for', String(st.gf), `${(st.gf / st.gp).toFixed(2)} per game`),
+    fact('Goals against', String(st.ga), `${(st.ga / st.gp).toFixed(2)} per game`),
+    fact('Goal differential', `${diff > 0 ? '+' : ''}${diff}`, `${diff > 0 ? '+' : ''}${(diff / st.gp).toFixed(2)} per game`),
+  );
+}
+
+// ---------- overview ----------
+function renderTiles() {
+  const tiles = teamTiles(current.contexts, tid, season);
+  const groups = [...new Set(tiles.map((t) => t.group))];
+  $('tiles').replaceChildren(...groups.map((g) => h('div', { class: 'tile-group' },
+    h('h3', {}, g),
+    h('div', { class: 'tiles' }, tiles.filter((t) => t.group === g).map((t) => {
+      const step = divergingStep(t.pct);
+      return h('div', {
+        class: 'tile',
+        style: { background: `var(--dv-${step})`, color: `var(--dv-${step}-ink)` },
+        title: `${t.label}: ${fmtVal(t.fmt, t.value)} (league average ${fmtVal(t.fmt, t.leagueAvg)}). Ranked ${ord(t.rank)} of ${t.of}${t.better === 'low' ? '; lower is better' : ''}.`,
+      },
+      h('span', { class: 't-label' }, t.label),
+      h('span', { class: 't-pct' }, String(Math.round(t.pct))),
+      h('span', { class: 't-sub' }, `${fmtVal(t.fmt, t.value)} · ${ord(t.rank)} of ${t.of}`));
+    })))));
+  const missing = [];
+  if (season < 53) missing.push('Corsi (from S53)');
+  if (season < 66) missing.push('special teams and faceoffs (from S66)');
+  $('tiles-note').textContent = `Big number = percentile among the ${current.contexts.length} teams in S${season} (100 = best; for goals and shots against, fewer is better). `
+    + `Small text = the team's value and rank.${missing.length ? ` Not available this season: ${missing.join(', ')}.` : ''}`;
+  scaleLegend($('scale-overview'), 'percentile vs. the league that season');
+}
+
+function drawTrend() {
+  const trend = seasonTrend(current.data.schedule, tid);
+  $('trend-card').hidden = !trend.length && season < 53;
+  if (!trend.length) {
+    $('trend-note').textContent = season < 53 ? 'Game-by-game results start in S53.' : 'No games played yet.';
+    $('trend').replaceChildren();
+    return;
+  }
+  const abbrOf = new Map(current.data.teams.map((t) => [t.id, t.abbreviation]));
+  const st = current.standing;
+  $('trend-note').textContent = `Running goal differential after each of ${trend.length} games. Hover for the game.`;
+  renderLineChart($('trend'), trend.map((g) => ({ ...g, x: g.n, y: g.gd })), {
+    ariaLabel: `${st.name} running goal differential by game, S${season}`,
+    xLabel: (v) => `G${v}`,
+    yFormat: (v) => `${v > 0 ? '+' : ''}${Math.round(v)}`,
+    endLabel: (p) => `${p.gd > 0 ? '+' : ''}${p.gd} after ${p.n}`,
+    title: (p) => `Game ${p.n} · ${p.home ? 'vs' : '@'} ${abbrOf.get(p.opponent) ?? p.opponent}`,
+    describe: (p) => [
+      [`${p.result} ${p.gf}–${p.ga}${p.ot ? ` (${p.ot})` : ''}`, 'result'],
+      [`${p.gd > 0 ? '+' : ''}${p.gd}`, 'goal differential'],
+      [p.record, `record · ${p.pts} pts`],
+    ],
+  });
+}
+
+// ---------- players ----------
+async function renderGrid() {
+  const grid = playerGrid({ skaters: current.data.skaters, goalies: current.data.goalies, abbr: current.abbr, season });
+  const pids = await loadPidMap();
+  const seg = $('grid-mode');
+  seg.replaceChildren(...[['pct', 'Percentiles'], ['val', 'Values']].map(([id, label]) => {
+    const b = h('button', { type: 'button', 'aria-pressed': String(gridMode === id) }, label);
+    b.addEventListener('click', () => { gridMode = id; renderGrid(); });
+    return b;
+  }));
+  const table = (which, g) => {
+    if (!g.rows.length) return h('p', { class: 'muted' }, 'No players.');
+    const rows = [...g.rows];
+    if (gridSort.table === which && gridSort.key) {
+      const val = (r) => (gridSort.key === 'name' ? r.name : r.cells.find((c) => c.key === gridSort.key)?.pct ?? -1);
+      rows.sort((a, b) => (gridSort.key === 'name' ? a.name.localeCompare(b.name) * -gridSort.dir : (val(a) - val(b)) * gridSort.dir));
+    }
+    const th = (key, label, title) => {
+      const sorted = gridSort.table === which && gridSort.key === key;
+      const cell = h('th', { scope: 'col', title: title ?? '', tabindex: '0', ...(sorted ? { 'aria-sort': gridSort.dir === -1 ? 'descending' : 'ascending' } : {}) }, label + (sorted ? (gridSort.dir === -1 ? ' ↓' : ' ↑') : ''));
+      const act = () => {
+        gridSort = { table: which, key, dir: sorted ? -gridSort.dir : (key === 'name' ? 1 : -1) };
+        renderGrid();
+      };
+      cell.addEventListener('click', act);
+      cell.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+      return cell;
+    };
+    return h('table', { class: 'heatmap' },
+      h('thead', {}, h('tr', {}, th('name', 'Player'), h('th', { scope: 'col' }, 'GP'), g.columns.map((c) => th(c.key, c.label, c.title)))),
+      h('tbody', {}, rows.map((r) => {
+        const pid = pids.get(r.id);
+        const who = h('td', { class: 'who', title: `${r.name} · ${r.position}` },
+          pid ? h('a', { href: `player.html?pid=${pid}` }, r.name) : r.name,
+          h('span', { class: 'muted' }, r.position));
+        return h('tr', { class: r.qualified ? '' : 'unq' }, who, h('td', { class: 'plain' }, String(r.gp)),
+          r.cells.map((c, i) => {
+            const col = g.columns[i];
+            if (c.pct == null) return h('td', { class: 'plain', title: `${col.title}: no data` }, '–');
+            const step = divergingStep(c.pct);
+            return h('td', {
+              class: 'cell',
+              style: { background: `var(--dv-${step})`, color: `var(--dv-${step}-ink)` },
+              title: `${r.name} · ${col.title}: ${fmtVal(col.fmt, c.value)} (${ord(Math.round(c.pct))} percentile${col.better === 'low' ? '; lower is better' : ''})`,
+            }, gridMode === 'pct' ? String(Math.round(c.pct)) : fmtVal(col.fmt, c.value));
+          }));
+      })));
+  };
+  $('grid-skaters').replaceChildren(table('skaters', grid.skaters));
+  $('grid-goalies').replaceChildren(table('goalies', grid.goalies));
+  $('grid-note').textContent = `Each cell is the player's percentile against every SHL player at the same position (forwards, defensemen, goalies) with at least a quarter of the games in S${season}. `
+    + `100 = best; for GA/60 and GAA, lower is better. Faded names played fewer games. Click a column to sort; hover a cell for the raw value.`
+    + (season < 53 ? ' Corsi, on-ice goals and sim ratings start in S53.' : '');
+  scaleLegend($('scale-players'), 'percentile vs. league position group');
+}
+
+// ---------- history ----------
+let historyRendered = false;
+async function renderHistory() {
+  const seasons = franchiseSeasons(hist.rows, tid);
+  const chartPts = [...seasons].reverse().map((r) => ({ x: r.season, y: (100 * r.pts) / (2 * r.gp), r }));
+  renderLineChart($('history-chart'), chartPts, {
+    ariaLabel: 'Franchise points percentage by season',
+    yDomain: [0, 100],
+    xLabel: (v) => `S${v}`,
+    yFormat: (v) => `${Math.round(v)}%`,
+    dots: chartPts.length <= 60,
+    endLabel: (p) => `${p.y.toFixed(0)}% in S${p.x}`,
+    title: (p) => `S${p.x} · ${p.r.name}`,
+    describe: (p) => [[`${p.y.toFixed(1)}%`, 'points %'], [`${p.r.w}-${p.r.l}-${p.r.otl}`, `${p.r.pts} pts`], [`${ord(p.r.pos)} of ${p.r.teams}`, 'league rank']],
+  });
+  if (historyRendered) return;
+  historyRendered = true;
+  $('history-table').replaceChildren(h('table', {},
+    h('thead', {}, h('tr', {}, ['Season', 'Team', 'GP', 'Record', 'Pts', 'GF', 'GA', 'Diff', 'Rank'].map((c) => h('th', { scope: 'col' }, c)))),
+    h('tbody', {}, seasons.map((r) => {
+      const tr = h('tr', { class: `clickable${r.season === season ? ' is-selected' : ''}`, tabindex: '0', title: `View S${r.season}` },
+        [`S${r.season}`, r.name, r.gp, `${r.w}-${r.l}-${r.otl}`, r.pts, r.gf, r.ga, `${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}`, `${r.pos} / ${r.teams}`]
+          .map((c) => h('td', {}, String(c))));
+      const go = () => { selectSeason(r.season); tabs.show('overview'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+      tr.addEventListener('click', go);
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+      return tr;
+    }))));
+  $('leaders').replaceChildren(h('p', { class: 'muted' }, 'Loading leaders…'));
+  try {
+    const d = await loadShlHistory();
+    const L = franchiseLeaders(careerTotals(d), tid, d.names);
+    const pids = await loadPidMap();
+    const list = (title, items) => h('div', {}, h('h3', { class: 'small', style: { margin: 0 } }, title),
+      items.length ? h('ol', {}, items.map((x) => h('li', {},
+        pids.get(x.id) ? h('a', { href: `player.html?pid=${pids.get(x.id)}` }, x.name) : x.name,
+        h('span', {}, x.value.toLocaleString('en-US'))))) : h('p', { class: 'muted small' }, 'None'));
+    $('leaders').replaceChildren(list('Points', L.p), list('Goals', L.g), list('Assists', L.a), list('Games', L.gp), list('Goalie wins', L.w), list('Shutouts', L.so));
+  } catch (err) {
+    $('leaders').replaceChildren(h('p', { class: 'error' }, `Could not load leaders (${err.message}).`));
+  }
+}
+
+// ---------- tabs + boot ----------
+let tabs;
+function renderVisible() {
+  if (!current) return;
+  if (!$('panel-overview').hidden) drawTrend();
+  if (!$('panel-players').hidden) renderGrid();
+  if (!$('panel-history').hidden) {
+    renderHistory();
+    for (const tr of document.querySelectorAll('#history-table tbody tr')) {
+      tr.classList.toggle('is-selected', tr.title === `View S${season}`);
+    }
+  }
+}
+
+async function main() {
+  if (!Number.isInteger(tid) || !params.get('team')) {
+    $('status').innerHTML = 'No team selected. <a href="teams.html">Pick a team</a>.';
+    return;
+  }
+  try {
+    hist = await loadTeamHistory();
+  } catch (err) {
+    $('status').textContent = `Could not load team data (${err.message}).`;
+    $('status').className = 'error';
+    return;
+  }
+  const seasons = hist.rows.filter((r) => r.tid === tid).map((r) => r.season).sort((a, b) => b - a);
+  if (!seasons.length) {
+    $('status').innerHTML = 'Unknown team. <a href="teams.html">Pick a team</a>.';
+    return;
+  }
+  const wanted = Number(params.get('season'));
+  const start = seasons.includes(wanted) ? wanted : seasons[0];
+  $('season').replaceChildren(...seasons.map((s) => {
+    const r = hist.rows.find((x) => x.season === s && x.tid === tid);
+    return h('option', { value: String(s) }, `S${s}${r.name !== hist.franchises[tid]?.name ? ` (${r.abbr})` : ''}`);
+  }));
+  $('season').addEventListener('change', (e) => selectSeason(Number(e.target.value)));
+
+  $('status').hidden = true;
+  $('content').hidden = false;
+  tabs = setupTabs($('tabs'), { defaultTab: 'overview', storageKey: 'blue-line:team-tab', onShow: () => renderVisible() });
+  await selectSeason(start, { push: false });
+
+  let resizeTimer;
+  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderVisible, 150); });
+}
+
+main();

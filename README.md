@@ -14,6 +14,7 @@ Look up any player to see where their career is heading.
 - **Outlook tab:** production percentile by SHL year, the chance of a Star or Solid career recomputed each year, and the most similar past SHL careers and NHL careers.
 - **Stats tab:** full SHL and SMJHL stat history (regular season and playoffs), projected production with likely ranges, and milestones with all-time and franchise ranks.
 - **TPE projection tab:** season-by-season TPE through regression, with conservative / average / optimistic scenarios and a custom earn rate.
+- **Team pages:** search by team or city (former names too), then any season: percentile tiles for the team profile, a game-by-game goal-differential trend, a player effectiveness heatmap (Corsi, on-ice goals, sim ratings and more vs. the league), and franchise history with all-time leaders.
 
 How to read all of it is in the [Guide](https://rsericksen.github.io/shl-blue-line/guide.html). Release history is in [`data/changelog.json`](data/changelog.json), shown on the What's new page.
 
@@ -33,6 +34,7 @@ Rebuild data (normally done by the daily Action):
 ```sh
 npm run build:index              # data/search-index.json   (player search)
 npm run build:shl                # data/shl-history.json    (every SHL season since S1; incremental)
+npm run build:teams              # data/team-history.json   (every team's record, every season)
 npm run build:nhl                # data/nhl-history.json    (NHL 2005-06 on; slow, paced requests)
 node scripts/eval-stat-model.mjs 88 90   # back-test the stat projections on past seasons
 ```
@@ -55,12 +57,14 @@ NHL stats API ── yearly ───────► data/nhl-history.json ─�
 
 | Path | What's there |
 |---|---|
-| `index.html`, `player.html`, `guide.html`, `whats-new.html` | The pages |
+| `index.html`, `player.html`, `teams.html`, `team.html`, `guide.html`, `whats-new.html` | The pages |
 | `js/projection.js` | TPE projection model (earn rate, regression, scenarios) |
 | `js/comps.js` | Percentiles, career outcomes, nearest-career comps, outcome chances |
 | `js/stat-model.js` | Projected production from similar past seasons |
 | `js/milestones.js` | Career totals, all-time and franchise ranks, next milestones |
 | `js/archetype.js` | Archetype badges |
+| `js/team-model.js` | Team percentile tiles, season trend, player effectiveness grid, franchise history |
+| `js/teams-page.js`, `js/team-page.js` | Team list and team page UI |
 | `js/player-page.js`, `js/outlook.js`, `js/stats-tab.js`, `js/tabs.js`, `js/chart.js` | Player page UI |
 | `js/api.js` | SHL API calls |
 | `scripts/` | Data builders, deploy build, dev server, command-line tools |

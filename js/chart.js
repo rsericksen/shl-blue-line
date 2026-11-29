@@ -341,3 +341,84 @@ export function renderProbabilityLines(container, xs, series, opts = {}) {
     if (e.key === 'ArrowLeft') { show(Math.max(idx - 1, 0)); e.preventDefault(); }
   });
 }
+
+/**
+ * General line chart over numeric x (game number, season...). Handles negative values
+ * with a zero baseline. points: [{x, y, ...}]; opts: {ariaLabel, xLabel(x), yFormat(v),
+ * describe(p) -> [[value, label], ...], title(p), dots, height}.
+ */
+export function renderLineChart(container, points, opts = {}) {
+  const f = frame(container, { height: opts.height ?? 240, left: 48, bottom: 30, top: 16, right: 16 });
+  f.svg.setAttribute('aria-label', opts.ariaLabel ?? 'Line chart');
+  if (!points.length) return;
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  let lo = Math.min(0, ...ys), hi = Math.max(0, ...ys);
+  if (opts.yDomain) [lo, hi] = opts.yDomain;
+  const step = niceStep(hi - lo || 1, 5);
+  lo = Math.floor(lo / step) * step;
+  hi = Math.ceil(hi / step) * step;
+  const x = (v) => f.m.left + (x1 === x0 ? f.iw / 2 : ((v - x0) / (x1 - x0)) * f.iw);
+  const y = (v) => f.m.top + f.ih - ((v - lo) / (hi - lo)) * f.ih;
+  const yFmt = opts.yFormat ?? ((v) => fmt(v));
+
+  for (let v = lo; v <= hi + 1e-9; v += step) {
+    el('line', { x1: f.m.left, x2: f.width - f.m.right, y1: y(v), y2: y(v), stroke: Math.abs(v) < 1e-9 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1 }, f.svg);
+    const t = el('text', { x: f.m.left - 8, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: 'var(--text-2)' }, f.svg);
+    t.textContent = yFmt(v);
+  }
+  const span = x1 - x0 || 1;
+  const tickEvery = Math.max(1, Math.ceil(span / Math.max(2, Math.floor(f.iw / 60))));
+  for (let v = x0; v <= x1; v += tickEvery) {
+    const t = el('text', { x: x(v), y: f.height - 8, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--text-2)' }, f.svg);
+    t.textContent = opts.xLabel ? opts.xLabel(v) : String(v);
+  }
+  // Area wash between the line and zero, then the 2px line.
+  const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.x)},${y(p.y)}`).join('');
+  el('path', { d: `${d}L${x(x1)},${y(0)}L${x(x0)},${y(0)}Z`, fill: 'var(--accent-wash)', stroke: 'none' }, f.svg);
+  el('path', { d, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, f.svg);
+  if (opts.dots ?? points.length <= 40) {
+    for (const p of points) el('circle', { cx: x(p.x), cy: y(p.y), r: 3.5, fill: 'var(--accent)', stroke: 'var(--surface)', 'stroke-width': 2 }, f.svg);
+  }
+  const last = points.at(-1);
+  const end = el('text', { x: Math.min(x(last.x), f.width - f.m.right), y: y(last.y) - 10, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 600, fill: 'var(--text)' }, f.svg);
+  end.textContent = opts.endLabel ? opts.endLabel(last) : yFmt(last.y);
+
+  const tip = makeTooltip(container);
+  const cross = el('line', { y1: f.m.top, y2: f.m.top + f.ih, stroke: 'var(--axis)', 'stroke-width': 1, visibility: 'hidden' }, f.svg);
+  const dot = el('circle', { r: 5, fill: 'var(--accent)', stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' }, f.svg);
+  const hit = el('rect', { x: f.m.left, y: f.m.top, width: f.iw, height: f.ih, fill: 'transparent', tabindex: 0 }, f.svg);
+  let idx = points.length - 1;
+  const show = (i) => {
+    idx = i;
+    const p = points[i];
+    cross.setAttribute('x1', x(p.x)); cross.setAttribute('x2', x(p.x)); cross.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', x(p.x)); dot.setAttribute('cy', y(p.y)); dot.setAttribute('visibility', 'visible');
+    tip.show(x(p.x), y(p.y), opts.title ? opts.title(p) : String(p.x), (opts.describe ? opts.describe(p) : [[yFmt(p.y), '']]), container.clientWidth / f.width);
+  };
+  const hide = () => { cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); tip.hide(); };
+  hit.addEventListener('pointermove', (e) => {
+    const r = f.svg.getBoundingClientRect();
+    const sx = ((e.clientX - r.left) / r.width) * f.width;
+    let best = 0;
+    points.forEach((p, i) => { if (Math.abs(x(p.x) - sx) < Math.abs(x(points[best].x) - sx)) best = i; });
+    show(best);
+  });
+  hit.addEventListener('pointerleave', hide);
+  hit.addEventListener('focus', () => show(idx));
+  hit.addEventListener('blur', hide);
+  hit.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { show(Math.min(idx + 1, points.length - 1)); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { show(Math.max(idx - 1, 0)); e.preventDefault(); }
+  });
+}
+
+/** Diverging step (0 = worst … 3 = neutral … 6 = best) for a 0-100 percentile. */
+export function divergingStep(pct) {
+  if (pct == null) return null;
+  const cuts = [14, 28, 42, 58, 72, 86];
+  let s = 0;
+  while (s < cuts.length && pct >= cuts[s]) s++;
+  return s;
+}

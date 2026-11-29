@@ -21,11 +21,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Build and deploy are separate jobs (GitHub's recommended layout): the gap gives the
+  # uploaded artifact time to register, which avoids deploy-pages occasionally reporting
+  # "No artifacts named github-pages were found" right after the upload.
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,8 +36,21 @@ jobs:
       - run: npm test
       - run: node scripts/build-site.mjs _site
       - uses: actions/configure-pages@v5
+      # Unique name per attempt: a re-run otherwise uploads a second "github-pages"
+      # artifact into the same run and deploy-pages refuses ("Artifact count is 2").
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+          name: github-pages-${{ github.run_attempt }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

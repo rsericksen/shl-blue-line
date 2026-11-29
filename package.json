@@ -8,6 +8,7 @@
     "project": "node scripts/project.mjs",
     "build:index": "node scripts/build-search-index.mjs",
     "build:shl": "node scripts/build-shl-history.mjs",
+    "build:teams": "node scripts/build-team-history.mjs",
     "build:nhl": "node scripts/build-nhl-history.mjs",
     "comps": "node scripts/comps.mjs",
     "serve": "node scripts/serve.mjs 8000"

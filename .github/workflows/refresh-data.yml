@@ -27,6 +27,7 @@ jobs:
       - run: npm test
       - run: node scripts/build-search-index.mjs
       - run: node scripts/build-shl-history.mjs
+      - run: node scripts/build-team-history.mjs
       - if: github.event.schedule == '40 10 15 7 *' || inputs.nhl
         run: node scripts/build-nhl-history.mjs
       - name: Commit if changed
