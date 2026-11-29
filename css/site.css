@@ -218,13 +218,10 @@ tr.is-peak td:first-child::after { content: " · peak"; color: var(--text-2); fo
 .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .card-head h2 { margin: 0; }
 tfoot td { font-weight: 600; border-top: 1px solid var(--axis); }
-.milestones { list-style: none; margin: 8px 0 0; padding: 0; }
-.milestones li {
-  display: grid; grid-template-columns: minmax(110px, auto) auto 1fr; gap: 4px 12px; align-items: baseline;
-  padding: 8px 0; border-bottom: 1px solid var(--grid);
-}
-.milestones .mark { font-weight: 600; font-variant-numeric: tabular-nums; }
-@media (max-width: 560px) { .milestones li { grid-template-columns: 1fr auto; } .milestones li > :last-child { grid-column: 1 / -1; } }
+/* Milestones and ranks: long "to pass" notes wrap instead of widening the table. */
+.ranks td, .ranks th { white-space: normal; vertical-align: top; }
+.ranks td:first-child { font-weight: 600; }
+.ranks td:nth-child(n+3) { min-width: 150px; }
 
 /* Career outlook */
 .outlook-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 4px; }

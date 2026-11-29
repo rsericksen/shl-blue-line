@@ -4,7 +4,10 @@ import { LEAGUES, fetchPlayerStats, indexIdFor } from './api.js';
 import { renderTpeChart } from './chart.js';
 import { positionGroup } from './comps.js';
 import { loadData } from './outlook.js';
+import { careerTotals, nextMilestone, rankFor, statsFor } from './milestones.js';
 import { buildStatModel, formStat, milestoneTimeline, projectStatSeasons } from './stat-model.js';
+
+const STAT_LABELS = { p: 'Points', g: 'Goals', a: 'Assists', gp: 'Games', w: 'Wins', so: 'Shutouts' };
 
 const fmt = (n) => (n == null ? '–' : Math.round(n).toLocaleString('en-US'));
 const dec = (n, d) => (n == null || Number.isNaN(n) ? '–' : Number(n).toFixed(d));
@@ -22,9 +25,9 @@ function h(tag, props = {}, ...children) {
   return node;
 }
 
-function table(headers, rows, { footRows = [] } = {}) {
+function table(headers, rows, { footRows = [], cls } = {}) {
   const tr = (cells, tag = 'td', cls) => h('tr', cls ? { class: cls } : {}, cells.map((c) => h(tag, tag === 'th' ? { scope: 'col' } : {}, c)));
-  return h('div', { class: 'table-scroll' }, h('table', {},
+  return h('div', { class: 'table-scroll' }, h('table', cls ? { class: cls } : {},
     h('thead', {}, tr(headers, 'th')),
     h('tbody', {}, rows.map((r) => tr(r.cells, 'td', r.cls))),
     footRows.length ? h('tfoot', {}, footRows.map((r) => tr(r.cells, 'td', 'total'))) : null,
@@ -123,13 +126,50 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
       h('h2', {}, 'Projected production'),
       projNote, chartWrap, projTable),
     h('section', { class: 'card' },
-      h('h2', {}, 'Career totals and milestones'),
+      h('h2', {}, 'Milestones and ranks'),
       careerLine, milestones, footnote),
   );
 
   const model = buildStatModel(data.shl, scfg, currentSeason);
   const career = ids.SHL != null ? data.shl.get(ids.SHL) : null;
   const shlRegular = lines.regular.filter((r) => r.lg === 'SHL');
+  // Ranks don't depend on the TPE scenario: compute once. The player's own totals come
+  // from the live stat lines; everyone else's from the daily history file.
+  const totals = careerTotals(data.shlData);
+  const board = goalie ? totals.goalies : totals.skaters;
+  const liveTotals = (rows) => {
+    const t = { gp: 0 };
+    for (const r of rows) {
+      t.gp += r.gamesPlayed;
+      if (goalie) { t.w = (t.w ?? 0) + r.wins; t.so = (t.so ?? 0) + (r.shutouts ?? 0); }
+      else { t.g = (t.g ?? 0) + r.goals; t.a = (t.a ?? 0) + r.assists; t.p = (t.p ?? 0) + r.points; }
+    }
+    return t;
+  };
+  const ranks = (() => {
+    const names = data.shlData.names;
+    const live = liveTotals(shlRegular);
+    const allTime = Object.fromEntries(statsFor(goalie).map((st) => [st, rankFor(board, st, ids.SHL, live[st] ?? 0, { names })]));
+    // Franchise: the current SHL team, else the one the player played the most games for.
+    const own = ids.SHL != null ? board.get(ids.SHL) : null;
+    let tid = player.currentLeague === 'SHL' ? player.currentTeamID : null;
+    let why = tid != null ? 'current team' : '';
+    if (tid == null && own?.byTid.size) {
+      tid = [...own.byTid.entries()].sort((a, b) => b[1].gp - a[1].gp)[0][0];
+      why = 'most games played';
+    }
+    if (tid == null) return { allTime, franchise: null };
+    // Live lines for this franchise: match each season's team via the history file.
+    const histRows = (goalie ? data.shlData.goalies : data.shlData.skaters).filter((r) => r[0] === ids.SHL);
+    const tidCol = (goalie ? data.shlData.goalieFields : data.shlData.skaterFields).indexOf('tid');
+    const tidBySeason = new Map(histRows.map((r) => [r[1], r[tidCol]]));
+    const fr = data.shlData.franchises?.[tid];
+    const forFranchise = shlRegular.filter((r) => (tidBySeason.get(r.season) ?? (r.team === fr?.abbr ? tid : null)) === tid);
+    const liveFr = liveTotals(forFranchise);
+    const franchise = Object.fromEntries(statsFor(goalie).map((st) => [st, rankFor(board, st, ids.SHL, liveFr[st] ?? 0, { tid, names })]));
+    return { allTime, franchise, franchiseName: fr?.name ?? `Team ${tid}`, franchiseWhy: why };
+  })();
+
   let chartPoints = [];
   let chartOpts = {};
 
@@ -161,6 +201,7 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
     const metric = goalie ? 'w' : 'p';
     const metricName = goalie ? 'Wins' : 'Points';
     const actualOf = (r) => (goalie ? r.wins : r.points);
+    const have = liveTotals(shlRegular);
 
     if (player.status === 'retired') {
       projNote.textContent = 'Retired player: no projection.';
@@ -224,14 +265,7 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
         : 'Typical value with the likely range (10th–90th percentile) in brackets. Hits, blocks, penalty minutes and +/- are not projected: they depend on build and role, not TPE. Ice time is less reliable.'),
     );
 
-    // Career totals and milestones (SHL regular season)
-    const have = goalie
-      ? { w: shlRegular.reduce((s, r) => s + r.wins, 0), gp: shlRegular.reduce((s, r) => s + r.gamesPlayed, 0) }
-      : {
-        p: shlRegular.reduce((s, r) => s + r.points, 0),
-        g: shlRegular.reduce((s, r) => s + r.goals, 0),
-        gp: shlRegular.reduce((s, r) => s + r.gamesPlayed, 0),
-      };
+    // Career totals, next milestones and ranks (SHL regular season)
     const sumQ = (q) => projected.reduce((s, p) => s + (p.totals[metric]?.[q] ?? 0), 0);
     const lastSeason = projected.at(-1)?.season;
     careerLine.replaceChildren(
@@ -240,17 +274,45 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
         ? ` Projected career total through S${lastSeason}: about ${fmt(have[metric] + sumQ('p50'))} (${fmt(have[metric] + sumQ('p10'))}–${fmt(have[metric] + sumQ('p90'))}), if every season is played.`
         : '',
     );
-    const labels = { p: 'points', g: 'goals', gp: 'games', w: 'wins' };
-    const ms = milestoneTimeline(have, projected, scfg.milestones[goalie ? 'goalie' : 'skater']);
-    milestones.replaceChildren(ms.length
-      ? h('ul', { class: 'milestones' }, ms.map((m) => h('li', {},
-        h('span', { class: 'mark' }, `${fmt(m.mark)} ${labels[m.stat]}`),
-        h('span', {}, m.likely ? `likely S${m.likely}` : `not reached by S${lastSeason}`),
-        h('span', { class: 'muted small' }, m.likely
-          ? `earliest S${m.earliest ?? m.likely}, latest ${m.latest ? `S${m.latest}` : `after S${lastSeason}`}`
-          : m.earliest ? `possible by S${m.earliest}` : ''),
-      )))
-      : h('p', { class: 'muted' }, 'No upcoming milestones in range.'));
+    const timeline = milestoneTimeline(have, projected, scfg.milestones[goalie ? 'goalie' : 'skater']);
+    const rankCell = (r, leaderText) => {
+      if (!r || !r.of) return '–';
+      const main = h('div', {}, `#${fmt(r.rank)} of ${fmt(r.of)}`);
+      const n = r.next[0];
+      const sub = h('div', { class: 'small muted' }, n
+        ? `${fmt(n.toPass)} to pass ${n.name}${n.tiedWith ? ` and ${fmt(n.tiedWith)} other${n.tiedWith === 1 ? '' : 's'}` : ''} (#${fmt(n.rank)})`
+        : leaderText);
+      return h('div', {}, main, sub);
+    };
+    const msRows = statsFor(goalie).map((stat) => {
+      const value = have[stat] ?? 0;
+      const nm = nextMilestone(value, scfg.milestones[goalie ? 'goalie' : 'skater'][stat] ?? []);
+      // Only these stats have projected season totals; others (e.g. shutouts) get no forecast.
+      const projectable = goalie ? ['w', 'gp'] : ['p', 'g', 'a', 'gp'];
+      const when = nm && projectable.includes(stat) && timeline.find((m) => m.stat === stat && m.mark === nm.mark);
+      const nextCell = nm
+        ? h('div', {},
+          h('div', {}, `${fmt(nm.mark)} · ${fmt(nm.more)} more`),
+          h('div', { class: 'small muted' }, when?.likely
+            ? `likely S${when.likely}${when.earliest && when.earliest !== when.likely ? ` (earliest S${when.earliest})` : ''}`
+            : when ? `not by S${lastSeason} at this pace` : 'not projected'))
+        : '–';
+      return {
+        cells: [
+          STAT_LABELS[stat],
+          fmt(value),
+          nextCell,
+          rankCell(ranks.allTime[stat], 'All-time leader'),
+          rankCell(ranks.franchise?.[stat], 'Franchise leader'),
+        ],
+      };
+    });
+    milestones.replaceChildren(
+      table(['', 'Career', 'Next milestone', 'All-time SHL', ranks.franchiseName ?? 'Franchise'], msRows, { cls: 'ranks' }),
+      h('p', { class: 'small muted' },
+        `Regular season only. Ranks compare against every SHL player since S1 using the daily history file (${new Date(data.shlData.generated).toLocaleDateString()}); `
+        + `franchise ranks follow the franchise through relocations and renames${ranks.franchiseWhy ? ` (${ranks.franchiseWhy})` : ''}.`),
+    );
 
     const bt = scfg.backtest;
     footnote.textContent = `Method: for each future season, the ${scfg.neighbors} SHL seasons from S${model.from}–S${model.to} by ${group === 'G' ? 'goalies' : group === 'D' ? 'defensemen' : 'forwards'} `
