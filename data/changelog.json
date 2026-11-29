@@ -2,6 +2,17 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.12",
+      "date": "2026-11-29",
+      "title": "Shareable player cards",
+      "items": [
+        "New Card tab on player pages: make an image of any player for Discord, the forum or X.",
+        "Choose the size (wide 1200×675, square 1080×1080 or tall 1080×1350), the theme (light, dark, or the player's team colors: header, stripe, charts and panels in the team's colors) and what to show: production by SHL year, TPE path, percentile tiles, comps, trophies and medals, or career totals with all-time ranks.",
+        "Download it as a PNG or copy it straight to the clipboard to paste. Your choices are remembered for next time.",
+        "Every card carries the player's archetype, projected outcome, final-season badge and trophies, and the same numbers as the player page."
+      ]
+    },
+    {
       "version": "0.11",
       "date": "2026-11-29",
       "title": "Team future outlook",

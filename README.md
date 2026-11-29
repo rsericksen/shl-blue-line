@@ -17,6 +17,7 @@ Look up any player to see where their career is heading.
 - **Stats tab:** full SHL and SMJHL stat history (regular season and playoffs), championships and medals (Challenge Cups, Four Star Cups, IIHF and World Juniors medals), a league filter, projected production with likely ranges, and milestones with all-time and franchise ranks.
 - **TPE projection tab:** recent daily TPE gains (tracked since Nov 29, 2026), and season-by-season TPE through regression, with conservative / average / optimistic scenarios and a custom earn rate.
 - **Leaders:** top-10 boards and a sortable table for any season or all-time, the whole league or one franchise, SHL or SMJHL, by position; plus top TPE earners from the daily tracking.
+- **Shareable cards:** a Card tab on player pages builds a PNG (wide, square or tall; light, dark or team colors; pick the sections) to download or copy, drawn on a canvas with no extra libraries.
 - **Team pages:** search by team or city (former names too), then any season: percentile tiles for the team profile, a game-by-game goal-differential trend, a five-season future outlook (roster and prospects, with regression), a player effectiveness heatmap (Corsi, on-ice goals, sim ratings and more vs. the league), and franchise history with all-time leaders, Challenge Cup wins and playoff results back to S1.
 
 How to read all of it is in the [Guide](https://rsericksen.github.io/shl-blue-line/guide.html). Release history is in [`data/changelog.json`](data/changelog.json), shown on the What's new page.
@@ -70,6 +71,7 @@ NHL stats API ── yearly ───────► data/nhl-history.json ─�
 | `js/stat-model.js` | Projected production from similar past seasons |
 | `js/milestones.js` | Career totals, all-time and franchise ranks, next milestones |
 | `js/archetype.js` | Archetype badges |
+| `js/card-layout.js`, `js/card-draw.js`, `js/card-tab.js` | Shareable card: layout (tested), canvas drawing, card maker UI |
 | `js/leaders.js`, `js/leaders-page.js` | Leaderboards (season/all-time, franchise, position) and TPE earners |
 | `js/awards.js`, `js/honors.js` | Championship and medal placements, a player's honors |
 | `js/team-model.js` | Team percentile tiles, season trend, player effectiveness grid, franchise history |

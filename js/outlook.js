@@ -200,5 +200,15 @@ export async function renderOutlook(root, { player, shlIndexID }) {
       { name: 'Star', color: 'var(--series-2)', values: probs.map((p) => (p.shares ? p.shares.star : null)) },
     ], { ariaLabel: 'Chance of Star and Solid-or-better outcome by SHL year', title: (i) => `SHL year ${probs[i].stage} · ${probs[i].n} comps` });
   };
-  return { draw, summary, labels: L };
+  // Numbers the shareable card reuses, so the card always matches this page.
+  const card = {
+    stage: k,
+    prodName,
+    bars: bars.map((b) => ({ label: b.label, season: b.sublabel, value: b.value, partial: b.partial })),
+    shlComps: shlItems.slice(0, 3).map((x) => ({ name: x.name, similarity: x.similarity, outcome: x.outcome, detail: x.detail })),
+    nhlComps: nhlItems.slice(0, 3).map((x) => ({ name: x.name, similarity: x.similarity, outcome: x.outcome, detail: x.detail })),
+    playsLike: likeItems.slice(0, 1).map((x) => ({ name: x.name, similarity: x.similarity, detail: x.detail })),
+    shares: latest.shares,
+  };
+  return { draw, summary, labels: L, card };
 }

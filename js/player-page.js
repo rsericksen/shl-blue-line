@@ -6,6 +6,7 @@ import { loadPlayerHonors } from './honors.js';
 import { loadData, outcomeIcon, renderOutlook } from './outlook.js';
 import { loadPlayerProjectionInput } from './player-data.js';
 import { projectScenarios } from './projection.js';
+import { createCardTab } from './card-tab.js';
 import { renderRecentTpe } from './recent-tpe.js';
 import { createStatsTab } from './stats-tab.js';
 import { setupTabs } from './tabs.js';
@@ -17,7 +18,7 @@ const SCENARIO_LABELS = { conservative: 'Conservative', average: 'Average', opti
 
 window.__blueLineStarted = true;
 const pid = new URLSearchParams(location.search).get('pid');
-const state = { scenario: 'average', customRate: null, outlook: null, sel: null };
+const state = { scenario: 'average', customRate: null, outlook: null, sel: null, archetype: null };
 let ctx;
 let statsTab = null; // created when the Stats tab is first opened
 let drawRecent = null; // redraws the Recent TPE chart once its data has loaded
@@ -251,6 +252,7 @@ async function renderIdentity(player) {
     const [cfg, d] = await Promise.all([fetch('config/archetypes.json').then((r) => r.json()), loadData()]);
     const id = indexIdFor(player, 0);
     const a = classifyArchetype(id != null ? d.shl.get(id) : null, cfg);
+    state.archetype = a; // shared with the card maker
     const badge = document.createElement('span');
     badge.className = 'badge';
     badge.textContent = a.name;
@@ -370,6 +372,20 @@ async function main() {
     return outlookPromise;
   };
   const drawOutlook = () => ensureOutlook().then((o) => { if (isVisible('panel-outlook')) o.draw(); });
+  // Card maker: built once, after the outlook (comps, production) is ready.
+  let cardPromise = null;
+  const cardPage = () => {
+    const retired = ctx.careerStatus === 'retired';
+    const actual = ctx.input.history.map((x) => ({ season: x.season, tpe: x.tpe, kind: 'actual' }));
+    const peak = actual.reduce((b, x) => (!b || x.tpe > b.tpe ? x : b), null);
+    const sel = retired ? { rows: actual, peak, regressionStartSeason: null, name: 'none' } : state.sel;
+    return { player, team: ctx.team, careerStatus: ctx.careerStatus, input: ctx.input, rules: ctx.rules, sel, outlook: state.outlook, archetype: state.archetype };
+  };
+  const showCard = () => {
+    if (cardPromise) return cardPromise.then((c) => c?.refresh?.().catch(() => {})); // pick up a changed scenario
+    cardPromise = ensureOutlook().then(() => createCardTab($('card-maker'), cardPage));
+    return cardPromise;
+  };
   let statsPromise = null;
   const showStats = () => {
     statsPromise ??= createStatsTab($('stats'), {
@@ -393,7 +409,7 @@ async function main() {
   setupTabs($('tabs'), {
     defaultTab: 'outlook',
     storageKey: 'blue-line:player-tab',
-    onShow: (id) => (id === 'outlook' ? drawOutlook() : id === 'stats' ? showStats() : render()),
+    onShow: (id) => (id === 'outlook' ? drawOutlook() : id === 'stats' ? showStats() : id === 'card' ? showCard() : render()),
   });
   ensureOutlook(); // fills the strip even when the page opens on another tab
   renderRecentTpe($('recent'), {

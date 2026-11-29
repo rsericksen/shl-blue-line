@@ -373,6 +373,24 @@ ol.board.earners li { break-inside: avoid; }
 .leaders-table td.sorted { font-weight: 600; }
 .leaders-table td:nth-child(2), .leaders-table th:nth-child(2) { text-align: left; }
 
+/* Card maker */
+.card-controls { display: grid; grid-template-columns: auto auto 1fr; gap: 12px 20px; align-items: start; margin: 8px 0 4px; }
+.card-controls .wide-ctl { grid-column: 1 / -1; }
+.card-controls .card-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.ctl-label { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+.section-picks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.section-picks .pick {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+  border: 1px solid var(--axis); font-size: 14px; cursor: pointer; background: var(--surface);
+}
+.section-picks .pick.on { border-color: var(--accent); background: var(--accent-wash); }
+.section-picks input { accent-color: var(--accent); margin: 0; }
+.section-picks input:disabled + * , .section-picks .pick:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+button.primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+.card-preview-wrap { margin-top: 12px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--border); }
+.card-preview { display: block; width: 100%; height: auto; }
+@media (max-width: 560px) { .card-controls { grid-template-columns: 1fr; } }
+
 /* Career outlook */
 .outlook-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 4px; }
 .outcome-pill {
