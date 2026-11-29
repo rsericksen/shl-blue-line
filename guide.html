@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guide · Blue Line</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="./">Blue Line</a>
+    <a class="brand" href="./" aria-label="Blue Line home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="2" y="2" width="28" height="28" rx="7.5" fill="var(--accent)"/><rect x="11.5" y="2" width="4" height="28" fill="#fff"/><path d="M5.5 24 C 10 23, 16 21.5, 20 16.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/><circle cx="22.6" cy="13.6" r="3.4" fill="#fff"/></svg><span>Blue Line</span></a>
     <nav>
       <a href="./">Player search</a>
       <a href="teams.html">Teams</a>
@@ -40,6 +42,8 @@
     <dl>
       <dt>Position and archetype</dt>
       <dd>The blue marker is the player's position (C, LW, RW, LD, RD or G). Next to it is their <strong>archetype</strong>: the playing style their last three SHL seasons look most like, such as Sniper, Playmaker, Power Forward, Grinder, Shutdown Defenseman, Brick Wall or Workhorse. It's based on the <em>shape</em> of their stats (which ones stand out compared to their own average), so a low-scoring player who hits a lot is a Grinder rather than just "below average". The numbers after it are the stats behind the pick, as percentiles. Players without an SHL season yet are Prospects. Hover the badge for details.</dd>
+      <dt>Championships and medals</dt>
+      <dd>Below the archetype: Challenge Cups (SHL), Four Star Cups (SMJHL), and IIHF and World Juniors medals, colored gold, silver and bronze. Repeats are grouped, for example "4× IIHF gold"; hover or tap one to see the seasons. A player gets one when he played in the playoffs for the team that won (or medaled). The Stats tab lists every one, plus finals reached, with his playoff games and points. Individual awards such as MVP aren't included: the league's API doesn't provide them.</dd>
       <dt>Key numbers</dt>
       <dd>Total TPE (applied and banked), draft season, projected outcome, projected peak TPE with its range, the season regression starts, and how far the projection runs. These stay visible whichever tab is open.</dd>
     </dl>
@@ -61,14 +65,14 @@
 
     <h2 id="stats">Stats tab</h2>
     <dl>
-      <dt>Stat history</dt>
-      <dd>Every SHL and SMJHL season, with a switch between regular season and playoffs, and career totals per league.</dd>
+      <dt>Stat history and championships</dt>
+      <dd>Every SHL, SMJHL, IIHF and World Juniors season, with a league filter, a switch between regular season and playoffs, and career totals per league. Below it, every championship, final and international medal with the team and the player's playoff line; the league filter applies there too.</dd>
       <dt>Projected production</dt>
       <dd>Goals, assists, points, shots and ice time for each future season (goalies: wins, save percentage and goals-against average), each as a typical value with a likely range. It follows the TPE scenario chosen on the TPE projection tab. Players still in the SMJHL are assumed to debut in the SHL after four junior seasons, which is when most players move up.</dd>
       <dt>Not projected on purpose</dt>
       <dd>Hits, blocks, penalty minutes and plus/minus depend on a player's build, role and team, not on TPE, so any projection would be a guess. Ice time and goalie wins are projected but less reliable.</dd>
       <dt>Milestones and ranks</dt>
-      <dd>For points, goals, assists and games (goalies: wins, shutouts and games): the career total, the next milestone and how many more are needed, when it's likely to happen, and the player's rank all-time and in franchise history, with who they'll pass next. Franchise history follows a team through relocations and renames. The franchise is the current team, or for retired players the team they played the most games for.</dd>
+      <dd>For points, goals, assists and games (goalies: wins, shutouts and games): the career total, the next milestone and how many more are needed, when it's likely to happen, and the player's rank all-time and in franchise history, with who they'll pass next. Franchise history follows a team through relocations and renames. The franchise starts as the current team (for retired players, the team they played the most games for); use the dropdown to see any other franchise the player played for.</dd>
     </dl>
 
     <h2 id="projection">TPE projection tab</h2>
@@ -89,7 +93,7 @@
       <dt>Overview tab</dt>
       <dd>The team profile: tiles for results, offense, defense, special teams and physical play. The big number in each tile is the team's percentile among all teams that season (100 = best; for goals and shots against, fewer is better), and the small text is the actual value and rank. Below it, the running goal differential game by game, so you can see streaks and slumps.</dd>
       <dt>Players tab</dt>
-      <dd>The effectiveness grid: one row per player, one column per stat, each cell the player's percentile against everyone in the league at the same position that season. Blue is better, red is worse, gray is around average, and the number is always printed. Switch to Values to see the raw numbers, click a column to sort, and hover a cell for details. Columns include scoring rates, shots, Corsi relative to teammates (CF% rel: how much more of the shot attempts the team gets with the player on the ice), on-ice goals for and against per 60 minutes, hits, blocks, takeaways, the sim's own game ratings, and ice time.</dd>
+      <dd>The effectiveness grid: one row per player, one column per stat, each cell the player's percentile against everyone in the league at the same position that season. Blue is better, red is worse, gray is around average, and the number is always printed. Switch to Values to see the raw numbers, click a column to sort, and hover a cell for details. In the current season, a "Final" tag marks players who have announced their retirement. Columns include scoring rates, shots, Corsi relative to teammates (CF% rel: how much more of the shot attempts the team gets with the player on the ice), on-ice goals for and against per 60 minutes, hits, blocks, takeaways, the sim's own game ratings, and ice time.</dd>
       <dt>History tab</dt>
       <dd>A trophy case (every Challenge Cup with the final it was won in, lost finals, and first-place finishes), the franchise's points percentage and record for every season with Challenge Cup seasons starred (click a season to load it), and the franchise's all-time leaders. Individual awards such as MVP aren't included: the league's API doesn't provide them.</dd>
       <dt>Older seasons</dt>
@@ -130,6 +134,7 @@
     <ul>
       <li>The regression schedule comes from a 2021 league announcement and hasn't been confirmed as current. If the league changes it, projections will be off until the site is updated.</li>
       <li>Projections assume the player stays active and plays every season through their 22nd. Real careers often end sooner.</li>
+      <li>A player who has announced his retirement but is still playing gets a "Final season" badge next to his position, and his projections stop at the end of that season.</li>
       <li>Sim results are noisy. A season outside the likely range isn't a bug; about 1 in 5 seasons should land outside it.</li>
       <li>Ranks and comps use the daily history file, so they can trail live stats by up to a day. Your own totals are always live.</li>
       <li>Blue Line is a fan project, not affiliated with the SHL or the NHL.</li>

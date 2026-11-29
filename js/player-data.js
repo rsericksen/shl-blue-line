@@ -16,6 +16,16 @@ export function seasonElapsedFraction(teams, teamID, regularSeasonGames) {
   return Math.min(Math.max(games / regularSeasonGames, 0), 1);
 }
 
+/**
+ * 'active', 'final' or 'retired'. The portal marks a player "retired" as soon as the
+ * retirement is announced, while he may still be playing out the season; a ratings row
+ * for the current season means he is (final season).
+ */
+export function careerStatusOf(status, history, currentSeason) {
+  if (status !== 'retired') return 'active';
+  return history.some((h) => h.season === currentSeason) ? 'final' : 'retired';
+}
+
 export async function loadPlayerProjectionInput(pid, rules) {
   const player = await fetchPortalPlayer(pid);
   const shlIndexID = indexIdFor(player, LEAGUES.SHL);
@@ -57,5 +67,7 @@ export async function loadPlayerProjectionInput(pid, rules) {
   };
   const earn = estimateEarnRate(input, rules);
 
-  return { player, team, shlIndexID, input, earn };
+  const careerStatus = careerStatusOf(player.status, history, currentSeason);
+
+  return { player, team, shlIndexID, input, earn, careerStatus };
 }

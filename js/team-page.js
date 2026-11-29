@@ -72,8 +72,13 @@ function loadSeason(season) {
 let shlHistory; // lazy: franchise leaders
 const loadShlHistory = () => (shlHistory ??= fetch('data/shl-history.json').then((r) => r.json()));
 let pidByIndex; // lazy: links to player pages
+let retiredIndexIds = new Set(); // portal status "retired" (announced; may still be playing)
 const loadPidMap = () => (pidByIndex ??= fetch('data/search-index.json').then((r) => r.json())
-  .then((d) => new Map(d.players.filter((p) => p.shlIndexID != null).map((p) => [p.shlIndexID, p.pid])))
+  .then((d) => {
+    const players = d.players.filter((p) => p.shlIndexID != null);
+    retiredIndexIds = new Set(players.filter((p) => p.status === 'retired').map((p) => p.shlIndexID));
+    return new Map(players.map((p) => [p.shlIndexID, p.pid]));
+  })
   .catch(() => new Map()));
 
 // ---------- state ----------
@@ -261,7 +266,11 @@ async function renderGrid() {
       h('thead', {}, h('tr', {}, th('name', 'Player'), h('th', { scope: 'col' }, 'GP'), g.columns.map((c) => th(c.key, c.label, c.title)))),
       h('tbody', {}, rows.map((r) => {
         const pid = pids.get(r.id);
-        const who = h('td', { class: 'who', title: `${r.name} · ${r.position}` },
+        // Current season only: a roster player the portal lists as retired has announced
+        // his retirement and is playing his final season.
+        const final = season === hist.currentSeason && retiredIndexIds.has(r.id);
+        const who = h('td', { class: 'who', title: `${r.name} · ${r.position}${final ? ' · final season (retirement announced)' : ''}` },
+          final ? h('span', { class: 'badge final mini', title: 'Final season: retirement announced' }, 'Final') : null,
           pid ? h('a', { href: `player.html?pid=${pid}` }, r.name) : r.name,
           h('span', { class: 'muted' }, r.position));
         return h('tr', { class: r.qualified ? '' : 'unq' }, who, h('td', { class: 'plain' }, String(r.gp)),
@@ -280,7 +289,7 @@ async function renderGrid() {
   $('grid-skaters').replaceChildren(table('skaters', grid.skaters));
   $('grid-goalies').replaceChildren(table('goalies', grid.goalies));
   $('grid-note').textContent = `Each cell is the player's percentile against every SHL player at the same position (forwards, defensemen, goalies) with at least a quarter of the games in S${season}. `
-    + `100 = best; for GA/60 and GAA, lower is better. Faded names played fewer games. Click a column to sort; hover a cell for the raw value.`
+    + `100 = best; for GA/60 and GAA, lower is better. Faded names played fewer games.${season === hist.currentSeason ? ' "Final" marks a player in his final season (retirement announced).' : ''} Click a column to sort; hover a cell for the raw value.`
     + (season < 53 ? ' Corsi, on-ice goals and sim ratings start in S53.' : '');
   scaleLegend($('scale-players'), 'percentile vs. league position group');
 }

@@ -10,6 +10,11 @@ test('stamps local scripts and stylesheets in HTML only', () => {
   );
 });
 
+test('stamps the tab and home-screen icons so a new logo is never served from cache', () => {
+  const html = '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">';
+  assert.equal(stamp(html, '.html', 'abc'), '<link rel="icon" href="favicon.svg?v=abc" type="image/svg+xml">\n<link rel="apple-touch-icon" href="apple-touch-icon.png?v=abc">');
+});
+
 test('stamps relative module imports and JSON paths in JS', () => {
   const js = [
     "import { a } from './api.js';",

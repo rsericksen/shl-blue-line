@@ -1,6 +1,9 @@
 // "Stats" tab: season stat history (SHL + SMJHL, regular season and playoffs),
 // projected production ranges per future season, and career milestones.
 import { LEAGUES, fetchPlayerStats, indexIdFor } from './api.js';
+import { LEAGUE_NAMES, MEDALS, honorName } from './awards.js';
+import { loadPlayerHonors } from './honors.js';
+import { ownLines } from './names.js';
 import { renderTpeChart } from './chart.js';
 import { positionGroup } from './comps.js';
 import { loadData } from './outlook.js';
@@ -55,11 +58,12 @@ function sumRows(rows, lg) {
   return t;
 }
 
-export async function createStatsTab(root, { player, currentSeason, scenarioName }) {
+export async function createStatsTab(root, { player, currentSeason, scenarioName, careerStatus = 'active' }) {
   root.replaceChildren(h('p', { class: 'muted' }, 'Loading stats…'));
   const goalie = positionGroup(player.position) === 'G';
   const group = positionGroup(player.position);
-  const ids = { SHL: indexIdFor(player, LEAGUES.SHL), SMJHL: indexIdFor(player, LEAGUES.SMJHL) };
+  const LEAGUE_ORDER = ['SHL', 'SMJHL', 'IIHF', 'WJC'];
+  const ids = Object.fromEntries(LEAGUE_ORDER.map((lg) => [lg, indexIdFor(player, LEAGUES[lg])]));
 
   let scfg, data;
   const lines = { regular: [], playoffs: [] };
@@ -68,8 +72,9 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
     for (const [lg, id] of Object.entries(ids)) {
       if (id == null) continue;
       for (const type of ['regular', 'playoffs']) {
+        const record = (player.indexRecords ?? []).find((x) => x.leagueID === LEAGUES[lg]);
         fetches.push(fetchPlayerStats(id, LEAGUES[lg], { goalie, type })
-          .then((rows) => lines[type].push(...rows.map((r) => ({ ...r, lg })))));
+          .then((rows) => lines[type].push(...ownLines(rows, player.name, record).map((r) => ({ ...r, lg })))));
       }
     }
     [scfg, data] = await Promise.all([
@@ -81,7 +86,14 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
     root.replaceChildren(h('p', { class: 'error' }, `Could not load stats (${err.message}).`));
     return { update() {}, draw() {} };
   }
-  for (const k of Object.keys(lines)) lines[k].sort((a, b) => a.season - b.season || (a.lg === 'SMJHL' ? -1 : 1));
+  const lgRank = (lg) => LEAGUE_ORDER.indexOf(lg);
+  for (const k of Object.keys(lines)) lines[k].sort((a, b) => a.season - b.season || lgRank(a.lg) - lgRank(b.lg));
+  // Leagues this player has any stats in, for the league filter.
+  const present = LEAGUE_ORDER.filter((lg) => lines.regular.some((r) => r.lg === lg) || lines.playoffs.some((r) => r.lg === lg));
+  let leagueFilter = 'all';
+  const inFilter = (lg) => leagueFilter === 'all' || lg === leagueFilter;
+  const leagueSeg = h('div', { class: 'segmented', role: 'group', 'aria-label': 'League' });
+  let renderHonorsCard = () => {};
 
   // ---- History card ----
   let historyType = 'regular';
@@ -93,9 +105,17 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
       b.addEventListener('click', () => { historyType = id; renderHistory(); });
       return b;
     }));
-    const rows = lines[historyType];
+    // The league filter also scopes the Championships and medals card.
+    leagueSeg.hidden = present.length < 2;
+    leagueSeg.replaceChildren(...['all', ...present].map((lg) => {
+      const b = h('button', { type: 'button', 'aria-pressed': String(leagueFilter === lg), title: lg === 'WJC' ? 'World Juniors' : '' }, lg === 'all' ? 'All' : lg);
+      b.addEventListener('click', () => { leagueFilter = lg; renderHistory(); renderHonorsCard(); });
+      return b;
+    }));
+    const rows = lines[historyType].filter((r) => inFilter(r.lg));
     if (!rows.length) {
-      historyBody.replaceChildren(h('p', { class: 'muted' }, historyType === 'playoffs' ? 'No playoff games yet.' : 'No games yet.'));
+      const where = leagueFilter === 'all' ? '' : ` in the ${leagueFilter}`;
+      historyBody.replaceChildren(h('p', { class: 'muted' }, historyType === 'playoffs' ? `No playoff games${where} yet.` : `No games${where} yet.`));
       return;
     }
     const cellsFor = goalie ? goalieCells : skaterCells;
@@ -103,7 +123,7 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
       const live = r.season === currentSeason && historyType === 'regular';
       return { cells: cellsFor(r, `S${r.season}${live ? ' (now)' : ''}`), cls: live ? 'is-current' : undefined };
     });
-    const totals = ['SMJHL', 'SHL']
+    const totals = LEAGUE_ORDER
       .filter((lg) => rows.some((r) => r.lg === lg))
       .map((lg) => ({ cells: cellsFor(sumRows(rows.filter((r) => r.lg === lg), lg), `${lg} total`) }));
     historyBody.replaceChildren(table(goalie ? GOALIE_HEAD : SKATER_HEAD, body, { footRows: totals }));
@@ -117,11 +137,15 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
   const milestones = h('div');
   const careerLine = h('p');
   const footnote = h('p', { class: 'small muted' });
+  const honorsBody = h('div', {}, h('p', { class: 'muted' }, 'Loading…'));
 
   root.replaceChildren(
     h('section', { class: 'card' },
-      h('div', { class: 'card-head' }, h('h2', {}, 'Stat history'), seg),
+      h('div', { class: 'card-head' }, h('h2', {}, 'Stat history'), h('div', { class: 'filters' }, leagueSeg, seg)),
       historyBody),
+    h('section', { class: 'card' },
+      h('h2', {}, 'Championships and medals'),
+      honorsBody),
     h('section', { class: 'card' },
       h('h2', {}, 'Projected production'),
       projNote, chartWrap, projTable),
@@ -129,6 +153,36 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
       h('h2', {}, 'Milestones and ranks'),
       careerLine, milestones, footnote),
   );
+
+  // Championships and medals: playoff lines on teams that won, reached the final or medaled.
+  loadPlayerHonors(player).then(({ honors, playoffLines }) => {
+    const chip = (x) => {
+      const cup = x.league <= 1;
+      if (cup && x.place !== 1) return honorName(x); // a lost final: plain text
+      const cls = cup ? (x.league === 0 ? 'trophy' : 'trophy junior') : `medal ${MEDALS[x.place]}`;
+      return h('span', { class: `badge ${cls}` }, `${cup ? '★ ' : ''}${honorName(x)}`);
+    };
+    renderHonorsCard = () => {
+      const shown = honors.filter((x) => inFilter(LEAGUE_NAMES[x.league]));
+      const poLeague = leagueFilter === 'all' ? 'SHL' : leagueFilter;
+      const po = playoffLines[LEAGUES[poLeague]] ?? [];
+      const poTotals = po.length
+        ? `${po.length} ${poLeague} playoff run${po.length === 1 ? '' : 's'}: ${fmt(po.reduce((a, r) => a + r.gamesPlayed, 0))} games, `
+          + (goalie ? `${fmt(po.reduce((a, r) => a + (r.wins ?? 0), 0))} wins.` : `${fmt(po.reduce((a, r) => a + (r.points ?? 0), 0))} points.`)
+        : `No ${poLeague} playoff games yet.`;
+      const rows = shown.map((x) => ({
+        cells: [`S${x.season}`, chip(x), LEAGUE_NAMES[x.league], x.team, fmt(x.gp), goalie ? fmt(x.wins) : fmt(x.points)],
+      }));
+      honorsBody.replaceChildren(
+        rows.length
+          ? table(['Season', 'Honor', 'League', 'Team', 'Playoff GP', goalie ? 'Wins' : 'Points'], rows, { cls: 'honors' })
+          : h('p', { class: 'muted' }, leagueFilter === 'all' ? 'No championships, finals or medals yet.' : `No ${leagueFilter} championships, finals or medals yet.`),
+        h('p', { class: 'small muted' }, `${poTotals} Challenge Cup (SHL) and Four Star Cup (SMJHL) wins and finals, and IIHF and World Juniors medals. `
+          + 'Counted when the player appeared in the playoffs for that team. Individual awards (MVP and others) aren\'t available from the league API.'),
+      );
+    };
+    renderHonorsCard();
+  }).catch((err) => honorsBody.replaceChildren(h('p', { class: 'error' }, `Could not load championships (${err.message}).`)));
 
   const model = buildStatModel(data.shl, scfg, currentSeason);
   const career = ids.SHL != null ? data.shl.get(ids.SHL) : null;
@@ -146,34 +200,38 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
     }
     return t;
   };
-  const ranks = (() => {
-    const names = data.shlData.names;
+  const isRetired = careerStatus === 'retired'; // 'final' = retirement announced, still playing
+  const rankNames = data.shlData.names;
+  const allTimeRanks = (() => {
     const live = liveTotals(shlRegular);
-    const allTime = Object.fromEntries(statsFor(goalie).map((st) => [st, rankFor(board, st, ids.SHL, live[st] ?? 0, { names })]));
-    // Franchise: the current SHL team, else the one the player played the most games for.
-    const own = ids.SHL != null ? board.get(ids.SHL) : null;
-    let tid = player.currentLeague === 'SHL' ? player.currentTeamID : null;
-    let why = tid != null ? 'current team' : '';
-    if (tid == null && own?.byTid.size) {
-      tid = [...own.byTid.entries()].sort((a, b) => b[1].gp - a[1].gp)[0][0];
-      why = 'most games played';
-    }
-    if (tid == null) return { allTime, franchise: null };
-    // Live lines for this franchise: match each season's team via the history file.
-    const histRows = (goalie ? data.shlData.goalies : data.shlData.skaters).filter((r) => r[0] === ids.SHL);
-    const tidCol = (goalie ? data.shlData.goalieFields : data.shlData.skaterFields).indexOf('tid');
-    const tidBySeason = new Map(histRows.map((r) => [r[1], r[tidCol]]));
-    const fr = data.shlData.franchises?.[tid];
-    const forFranchise = shlRegular.filter((r) => (tidBySeason.get(r.season) ?? (r.team === fr?.abbr ? tid : null)) === tid);
-    const liveFr = liveTotals(forFranchise);
-    const franchise = Object.fromEntries(statsFor(goalie).map((st) => [st, rankFor(board, st, ids.SHL, liveFr[st] ?? 0, { tid, names })]));
-    return { allTime, franchise, franchiseName: fr?.name ?? `Team ${tid}`, franchiseWhy: why };
+    return Object.fromEntries(statsFor(goalie).map((st) => [st, rankFor(board, st, ids.SHL, live[st] ?? 0, { names: rankNames })]));
   })();
+  // Every franchise the player has SHL games for (most games first); the dropdown picks one.
+  const own = ids.SHL != null ? board.get(ids.SHL) : null;
+  const franchiseOptions = own ? [...own.byTid.entries()].sort((a, b) => b[1].gp - a[1].gp).map(([tid, t]) => ({ tid, gp: t.gp })) : [];
+  // Active and final-season players default to their current team (the portal keeps a team
+  // for retired players too, so retired players default to the franchise they played most for).
+  let selectedTid = !isRetired && player.currentLeague === 'SHL' ? player.currentTeamID : franchiseOptions[0]?.tid ?? null;
+  if (selectedTid != null && !franchiseOptions.some((o) => o.tid === selectedTid)) franchiseOptions.unshift({ tid: selectedTid, gp: 0 });
+  const histRows = (goalie ? data.shlData.goalies : data.shlData.skaters).filter((r) => r[0] === ids.SHL);
+  const tidCol = (goalie ? data.shlData.goalieFields : data.shlData.skaterFields).indexOf('tid');
+  const tidBySeason = new Map(histRows.map((r) => [r[1], r[tidCol]]));
+  const franchiseName = (tid) => data.shlData.franchises?.[tid]?.name ?? `Team ${tid}`;
+  function franchiseRanks(tid) {
+    if (tid == null) return null;
+    const fr = data.shlData.franchises?.[tid];
+    // Live lines for this franchise: match each season's team via the history file.
+    const lines = shlRegular.filter((r) => (tidBySeason.get(r.season) ?? (r.team === fr?.abbr ? tid : null)) === tid);
+    const live = liveTotals(lines);
+    return Object.fromEntries(statsFor(goalie).map((st) => [st, rankFor(board, st, ids.SHL, live[st] ?? 0, { tid, names: rankNames })]));
+  }
+  let lastScenario = null;
 
   let chartPoints = [];
   let chartOpts = {};
 
   function update(scenario) {
+    lastScenario = scenario;
     // Games per season: median share of a full season over the last 3 completed SHL seasons.
     const done = shlRegular.filter((r) => r.season < currentSeason).slice(-3);
     const share = done.length
@@ -203,9 +261,9 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
     const actualOf = (r) => (goalie ? r.wins : r.points);
     const have = liveTotals(shlRegular);
 
-    if (player.status === 'retired') {
+    if (isRetired) {
       projNote.textContent = 'Retired player: no projection.';
-    } else projNote.textContent = `Following the ${scenarioName(scenario)} TPE scenario (change it on the TPE projection tab). `
+    } else projNote.textContent = `${careerStatus === 'final' ? `Final season: projected only to the end of S${currentSeason}. ` : ''}Following the ${scenarioName(scenario)} TPE scenario (change it on the TPE projection tab). `
       + `${games} games per season assumed${done.length ? ' from recent seasons' : ''}`
       + `${onShl ? '' : `; SHL debut assumed in S${debut} (after 4 SMJHL seasons)`}.`
       + (prev != null ? ` The next ${scfg.formSeasons === 1 ? 'season also matches' : 'two seasons also match'} on last season's form, which then fades out by half each season.` : '');
@@ -267,14 +325,14 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
 
     // Career totals, next milestones and ranks (SHL regular season)
     const sumQ = (q) => projected.reduce((s, p) => s + (p.totals[metric]?.[q] ?? 0), 0);
-    const lastSeason = projected.at(-1)?.season;
+    const lastSeason = projected.at(-1)?.season ?? null;
+    const ranks = { allTime: allTimeRanks, franchise: franchiseRanks(selectedTid) };
     careerLine.replaceChildren(
       h('strong', {}, `${fmt(have[metric])} SHL ${metricName.toLowerCase()}`), ` in ${fmt(have.gp)} games so far.`,
       projected.length
         ? ` Projected career total through S${lastSeason}: about ${fmt(have[metric] + sumQ('p50'))} (${fmt(have[metric] + sumQ('p10'))}–${fmt(have[metric] + sumQ('p90'))}), if every season is played.`
         : '',
     );
-    const timeline = milestoneTimeline(have, projected, scfg.milestones[goalie ? 'goalie' : 'skater']);
     const rankCell = (r, leaderText) => {
       if (!r || !r.of) return '–';
       const main = h('div', {}, `#${fmt(r.rank)} of ${fmt(r.of)}`);
@@ -289,13 +347,16 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
       const nm = nextMilestone(value, scfg.milestones[goalie ? 'goalie' : 'skater'][stat] ?? []);
       // Only these stats have projected season totals; others (e.g. shutouts) get no forecast.
       const projectable = goalie ? ['w', 'gp'] : ['p', 'g', 'a', 'gp'];
-      const when = nm && projectable.includes(stat) && timeline.find((m) => m.stat === stat && m.mark === nm.mark);
+      // Forecast the milestone actually shown (it can lie past the configured list, e.g. 1,250).
+      const when = nm && projectable.includes(stat) && milestoneTimeline(have, projected, { [stat]: [nm.mark] })[0];
+      const forecast = () => {
+        if (!projected.length) return isRetired ? 'retired' : 'no projection';
+        if (!when) return 'not projected';
+        if (when.likely) return `likely S${when.likely}${when.earliest && when.earliest !== when.likely ? ` (earliest S${when.earliest})` : ''}`;
+        return `not by S${lastSeason} at this pace`;
+      };
       const nextCell = nm
-        ? h('div', {},
-          h('div', {}, `${fmt(nm.mark)} · ${fmt(nm.more)} more`),
-          h('div', { class: 'small muted' }, when?.likely
-            ? `likely S${when.likely}${when.earliest && when.earliest !== when.likely ? ` (earliest S${when.earliest})` : ''}`
-            : when ? `not by S${lastSeason} at this pace` : 'not projected'))
+        ? h('div', {}, h('div', {}, `${fmt(nm.mark)} · ${fmt(nm.more)} more`), h('div', { class: 'small muted' }, forecast()))
         : '–';
       return {
         cells: [
@@ -307,11 +368,25 @@ export async function createStatsTab(root, { player, currentSeason, scenarioName
         ],
       };
     });
+    // Franchise picker: every franchise the player has SHL games for.
+    let picker = null;
+    if (franchiseOptions.length > 1) {
+      const select = h('select', { id: 'franchise-pick', 'aria-label': 'Franchise for franchise ranks' },
+        franchiseOptions.map((o) => {
+          const opt = h('option', { value: String(o.tid) },
+            `${franchiseName(o.tid)}${o.gp ? ` · ${fmt(o.gp)} GP` : ''}${!isRetired && o.tid === player.currentTeamID ? ' (current)' : ''}`);
+          if (o.tid === selectedTid) opt.selected = true;
+          return opt;
+        }));
+      select.addEventListener('change', (e) => { selectedTid = Number(e.target.value); update(lastScenario); });
+      picker = h('label', { class: 'season-pick', style: { marginBottom: '8px' } }, 'Franchise ranks for', select);
+    }
     milestones.replaceChildren(
-      table(['', 'Career', 'Next milestone', 'All-time SHL', ranks.franchiseName ?? 'Franchise'], msRows, { cls: 'ranks' }),
+      ...(picker ? [picker] : []),
+      table(['', 'Career', 'Next milestone', 'All-time SHL', selectedTid != null ? franchiseName(selectedTid) : 'Franchise'], msRows, { cls: 'ranks' }),
       h('p', { class: 'small muted' },
         `Regular season only. Ranks compare against every SHL player since S1 using the daily history file (${new Date(data.shlData.generated).toLocaleDateString()}); `
-        + `franchise ranks follow the franchise through relocations and renames${ranks.franchiseWhy ? ` (${ranks.franchiseWhy})` : ''}.`),
+        + 'franchise ranks count only games with that franchise and follow it through relocations and renames.'),
     );
 
     const bt = scfg.backtest;

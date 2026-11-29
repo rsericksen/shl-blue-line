@@ -7,6 +7,7 @@
 //   node scripts/build-shl-history.mjs [--full]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { politeJSON } from './lib/http.mjs';
+import { sameName } from '../js/names.js';
 
 const INDEX = 'https://index.simulationhockey.com/api/v1';
 const OUT = new URL('../data/shl-history.json', import.meta.url);
@@ -33,7 +34,11 @@ const names = prev ? { ...prev.names } : {};
 const franchises = prev?.franchises ? { ...prev.franchises } : {};
 const skaters = prev ? keep(prev.skaters) : [];
 const goalies = prev ? keep(prev.goalies) : [];
+// Row-level names (parallel arrays) for spotting reused IDs; kept rows use the names table.
+const skaterNames = skaters.map((r) => names[r[0]]);
+const goalieNames = goalies.map((r) => names[r[0]]);
 
+const lastSeen = new Map(); // id -> newest season whose name is in `names`
 const posCode = (p) => (p === 'LD' || p === 'RD' || p === 'D' ? 'D' : p);
 
 for (let season = FIRST_STATS_SEASON; season <= currentSeason; season++) {
@@ -51,7 +56,8 @@ for (let season = FIRST_STATS_SEASON; season <= currentSeason; season++) {
   const tpe = new Map([...pr, ...gr].map((r) => [r.id, r.appliedTPE ?? null]));
   for (const r of ps) {
     if (!r.gamesPlayed) continue;
-    names[r.id] = r.name;
+    skaterNames.push(r.name);
+    if (!(r.id in names) || season >= (lastSeen.get(r.id) ?? 0)) { names[r.id] = r.name; lastSeen.set(r.id, season); }
     skaters.push([
       r.id, season, posCode(r.position), r.gamesPlayed, r.goals, r.assists, r.plusMinus, r.pim,
       r.shotsOnGoal, r.hits, r.shotsBlocked, r.timeOnIce, tpe.get(r.id) ?? null, tidOf.get(r.team) ?? null,
@@ -59,7 +65,8 @@ for (let season = FIRST_STATS_SEASON; season <= currentSeason; season++) {
   }
   for (const r of gs) {
     if (!r.gamesPlayed) continue;
-    names[r.id] = r.name;
+    goalieNames.push(r.name);
+    if (!(r.id in names) || season >= (lastSeen.get(r.id) ?? 0)) { names[r.id] = r.name; lastSeen.set(r.id, season); }
     goalies.push([
       r.id, season, r.gamesPlayed, r.minutes, r.shotsAgainst, r.goalsAgainst, r.wins, tpe.get(r.id) ?? null,
       r.shutouts ?? 0, tidOf.get(r.team) ?? null,
@@ -69,6 +76,43 @@ for (let season = FIRST_STATS_SEASON; season <= currentSeason; season++) {
   for (const t of ts) franchises[t.id] = { name: t.name, abbr: t.abbreviation };
   process.stdout.write(`S${season} `);
 }
+
+// The index reuses player IDs: an ID's older seasons can belong to a different, earlier
+// player (a WJC ID was "Luka Magic" in S64-66 and "Matviy Cajabi" from S75). Name changes
+// alone don't prove it (players rename; the index truncates long names and drops accents),
+// so an older block of seasons becomes its own career only when its name is genuinely
+// different AND there is at least one missing season before the newer player's rows.
+const byId = new Map(); // id -> [{row, name}]
+for (const [list, rowNames] of [[skaters, skaterNames], [goalies, goalieNames]]) {
+  list.forEach((r, i) => {
+    if (r[0] < 0) return; // already split in an earlier run
+    if (!byId.has(r[0])) byId.set(r[0], []);
+    byId.get(r[0]).push({ row: r, name: rowNames[i] });
+  });
+}
+let nextAlt = Math.min(0, ...Object.keys(names).map(Number)) - 1; // continue below existing negative IDs
+let reused = 0;
+for (const entries of byId.values()) {
+  entries.sort((a, b) => b.row[1] - a.row[1]); // newest first
+  let current = entries[0].name;
+  let altId = null;
+  for (let i = 1; i < entries.length; i++) {
+    const gap = entries[i - 1].row[1] - entries[i].row[1] > 1;
+    if (altId == null && gap && !sameName(entries[i].name, current)) {
+      altId = nextAlt--;
+      names[altId] = entries[i].name;
+      current = entries[i].name;
+      reused++;
+    } else if (altId != null && gap && !sameName(entries[i].name, current)) {
+      altId = nextAlt--; // a third holder of the same ID
+      names[altId] = entries[i].name;
+      current = entries[i].name;
+      reused++;
+    }
+    if (altId != null) entries[i].row[0] = altId;
+  }
+}
+if (reused) console.log(`\nSplit ${reused} earlier careers that shared a reused index ID.`);
 
 skaters.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
 goalies.sort((a, b) => a[1] - b[1] || a[0] - b[0]);

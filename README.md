@@ -1,3 +1,5 @@
+<img src="favicon.svg" alt="Blue Line logo: a rink with a puck crossing the blue line" width="72">
+
 # Blue Line
 
 Fan-made career tools for the [Simulation Hockey League](https://simulationhockey.com) (SHL).
@@ -12,7 +14,7 @@ Look up any player to see where their career is heading.
 - **Player search** by name or portal ID.
 - **Position and archetype badges:** a playing style (Sniper, Playmaker, Shutdown Defenseman, Workhorse…) from the shape of a player's recent stats.
 - **Outlook tab:** production percentile by SHL year, the chance of a Star or Solid career recomputed each year, and the most similar past SHL careers and NHL careers.
-- **Stats tab:** full SHL and SMJHL stat history (regular season and playoffs), projected production with likely ranges, and milestones with all-time and franchise ranks.
+- **Stats tab:** full SHL and SMJHL stat history (regular season and playoffs), championships and medals (Challenge Cups, Four Star Cups, IIHF and World Juniors medals), a league filter, projected production with likely ranges, and milestones with all-time and franchise ranks.
 - **TPE projection tab:** season-by-season TPE through regression, with conservative / average / optimistic scenarios and a custom earn rate.
 - **Team pages:** search by team or city (former names too), then any season: percentile tiles for the team profile, a game-by-game goal-differential trend, a player effectiveness heatmap (Corsi, on-ice goals, sim ratings and more vs. the league), and franchise history with all-time leaders, Challenge Cup wins and playoff results back to S1.
 
@@ -35,6 +37,7 @@ Rebuild data (normally done by the daily Action):
 npm run build:index              # data/search-index.json   (player search)
 npm run build:shl                # data/shl-history.json    (every SHL season since S1; incremental)
 npm run build:teams              # data/team-history.json   (every team's record, every season)
+npm run build:champions          # data/champions.json      (champions and medalists: SHL, SMJHL, IIHF, WJC)
 npm run build:nhl                # data/nhl-history.json    (NHL 2005-06 on; slow, paced requests)
 node scripts/eval-stat-model.mjs 88 90   # back-test the stat projections on past seasons
 ```
@@ -63,6 +66,7 @@ NHL stats API ── yearly ───────► data/nhl-history.json ─�
 | `js/stat-model.js` | Projected production from similar past seasons |
 | `js/milestones.js` | Career totals, all-time and franchise ranks, next milestones |
 | `js/archetype.js` | Archetype badges |
+| `js/awards.js`, `js/honors.js` | Championship and medal placements, a player's honors |
 | `js/team-model.js` | Team percentile tiles, season trend, player effectiveness grid, franchise history |
 | `js/teams-page.js`, `js/team-page.js` | Team list and team page UI |
 | `js/player-page.js`, `js/outlook.js`, `js/stats-tab.js`, `js/tabs.js`, `js/chart.js` | Player page UI |

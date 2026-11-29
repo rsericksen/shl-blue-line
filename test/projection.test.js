@@ -10,7 +10,7 @@ import {
   regressionPct,
   regressionStartSeason,
 } from '../js/projection.js';
-import { seasonElapsedFraction } from '../js/player-data.js';
+import { careerStatusOf, seasonElapsedFraction } from '../js/player-data.js';
 
 const rules = JSON.parse(readFileSync(new URL('../config/rules.json', import.meta.url)));
 
@@ -153,4 +153,19 @@ test('season elapsed fraction comes from team games played', () => {
   ];
   assert.equal(seasonElapsedFraction(teams, 1, 66), 16 / 66);
   assert.equal(seasonElapsedFraction(teams, null, 66), 33 / 66);
+});
+
+test('announced retirement while still playing is a final season', () => {
+  const history = [{ season: 90, tpe: 1900 }, { season: 91, tpe: 1850 }];
+  assert.equal(careerStatusOf('active', history, 91), 'active');
+  assert.equal(careerStatusOf('retired', history, 91), 'final');
+  assert.equal(careerStatusOf('retired', history.slice(0, 1), 91), 'retired');
+});
+
+test('a final season projects only to the end of the current season', () => {
+  const input = { history: [], currentSeason: 91, currentTotal: 1850, draftSeason: 77, elapsedFraction: 0.25 };
+  const finalRules = { ...rules, projection: { ...rules.projection, horizonCareerSeason: 91 - 77 + 1 } };
+  const r = projectCareer({ ...input, rate: 150 }, finalRules);
+  assert.deepEqual(r.rows.map((x) => x.season), [91]);
+  assert.equal(r.lastSeason, 91);
 });

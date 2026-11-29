@@ -1,6 +1,8 @@
 import { renderTpeChart } from './chart.js';
 import { classifyArchetype, positionAbbr } from './archetype.js';
 import { indexIdFor } from './api.js';
+import { MEDALS, groupHonors, groupLabel, honorName } from './awards.js';
+import { loadPlayerHonors } from './honors.js';
 import { loadData, outcomeIcon, renderOutlook } from './outlook.js';
 import { loadPlayerProjectionInput } from './player-data.js';
 import { projectScenarios } from './projection.js';
@@ -91,9 +93,18 @@ function renderRetired() {
   }));
 }
 
+/** Final season (retirement announced, still playing): project only to the end of this season. */
+function projectionRules() {
+  const { rules, input, careerStatus } = ctx;
+  if (careerStatus !== 'final') return rules;
+  const lastYear = input.currentSeason - input.draftSeason + 1;
+  return { ...rules, projection: { ...rules.projection, horizonCareerSeason: lastYear } };
+}
+
 function render() {
-  const { player, team, input, earn, rules } = ctx;
-  if (player.status === 'retired') return renderRetired();
+  const { player, team, input, earn } = ctx;
+  if (ctx.careerStatus === 'retired') return renderRetired();
+  const rules = projectionRules();
   const scenarios = projectScenarios(input, earn.rate, rules, state.customRate ?? earn.rate);
   const sel = selected(scenarios);
   state.sel = { ...sel, name: state.scenario };
@@ -112,11 +123,13 @@ function render() {
       ? fact('Peak (reached)', fmt(sel.peak.tpe), `S${sel.peak.season} · past peak`)
       : fact('Projected peak', fmt(sel.peak.tpe), `S${sel.peak.season} · range ${fmt(low.peak.tpe)}–${fmt(high.peak.tpe)}`),
     fact('Regression starts', `S${sel.regressionStartSeason}`, `${pct(rules.regression.schedule[0].pct)} in career year ${rules.regression.schedule[0].fromCareerSeason}`),
-    fact(
-      sel.autoRetireSeason ? 'Auto-retires' : 'Projected through',
-      `S${sel.autoRetireSeason ?? sel.lastSeason}`,
-      sel.autoRetireSeason ? `below ${rules.autoRetireBelowTPE} TPE after regression` : `${fmt(sel.rows.at(-1).tpe)} TPE, no forced retirement`,
-    ),
+    ctx.careerStatus === 'final'
+      ? fact('Final season', `S${input.currentSeason}`, 'retirement announced')
+      : fact(
+        sel.autoRetireSeason ? 'Auto-retires' : 'Projected through',
+        `S${sel.autoRetireSeason ?? sel.lastSeason}`,
+        sel.autoRetireSeason ? `below ${rules.autoRetireBelowTPE} TPE after regression` : `${fmt(sel.rows.at(-1).tpe)} TPE, no forced retirement`,
+      ),
   );
   facts.insertBefore(outcomeFact(), facts.children[2]);
 
@@ -223,6 +236,14 @@ async function renderIdentity(player) {
   pos.textContent = positionAbbr(player.position);
   pos.title = player.position;
   box.replaceChildren(pos);
+  // Retirement announced but still playing: flag the last season right after the position.
+  if (ctx.careerStatus === 'final') {
+    const fin = document.createElement('span');
+    fin.className = 'badge final';
+    fin.textContent = `Final season · S${ctx.input.currentSeason}`;
+    fin.title = `Retirement announced: S${ctx.input.currentSeason} is ${player.name}'s last season.`;
+    box.append(fin);
+  }
   try {
     const [cfg, d] = await Promise.all([fetch('config/archetypes.json').then((r) => r.json()), loadData()]);
     const id = indexIdFor(player, 0);
@@ -245,6 +266,49 @@ async function renderIdentity(player) {
   } catch {
     /* badge is optional; the position marker stays */
   }
+}
+
+/**
+ * Championship and medal badges under the archetype row (only when there are any).
+ * Repeats collapse into one badge ("2× IIHF silver"); hover shows the seasons, and a
+ * click or tap expands them inline (touch screens can't hover).
+ */
+async function renderHonors(player) {
+  const box = $('honors');
+  let honors;
+  try {
+    ({ honors } = await loadPlayerHonors(player));
+  } catch {
+    return; // optional decoration
+  }
+  const groups = groupHonors(honors);
+  if (!groups.length) return;
+  const style = (g) => (g.kind === 'cup' ? (g.league === 0 ? 'trophy' : 'trophy junior') : `medal ${MEDALS[g.place]}`);
+  box.replaceChildren(...groups.map((g) => {
+    const label = groupLabel(g);
+    const seasons = g.seasons.map((x) => `S${x.season} (${x.team})`).join(', ');
+    if (g.count === 1) {
+      const b = document.createElement('span');
+      b.className = `badge ${style(g)}`;
+      b.textContent = label;
+      b.title = `${honorName(g)} with ${g.seasons[0].team} in S${g.seasons[0].season}`;
+      return b;
+    }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `badge ${style(g)}`;
+    b.title = seasons;
+    b.setAttribute('aria-expanded', 'false');
+    b.setAttribute('aria-label', `${label}: ${seasons}`);
+    b.textContent = label;
+    b.addEventListener('click', () => {
+      const open = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', String(open));
+      b.textContent = open ? `${label} · ${g.seasons.map((x) => `S${x.season}`).join(', ')}` : label;
+    });
+    return b;
+  }));
+  box.hidden = false;
 }
 
 function setCustomRate(v) {
@@ -273,7 +337,7 @@ async function main() {
   const { player, team } = ctx;
   document.title = `${player.name} · Blue Line`;
   $('name').textContent = player.name;
-  const where = player.status === 'retired'
+  const where = ctx.careerStatus === 'retired'
     ? 'Retired'
     : [player.currentLeague, team?.name].filter(Boolean).join(' · ') || 'Unassigned';
   // Team name links to its team page (SHL teams only; IDs are index team IDs).
@@ -287,6 +351,7 @@ async function main() {
     sub.textContent = `${where} · portal ID ${player.pid}`;
   }
   renderIdentity(player);
+  renderHonors(player);
 
   $('rate-range').addEventListener('input', (e) => setCustomRate(e.target.value));
   $('rate-number').addEventListener('change', (e) => setCustomRate(e.target.value));
@@ -307,6 +372,7 @@ async function main() {
     statsPromise ??= createStatsTab($('stats'), {
       player,
       currentSeason: ctx.input.currentSeason,
+      careerStatus: ctx.careerStatus,
       scenarioName: (sel) => SCENARIO_LABELS[sel.name] ?? sel.name,
     }).then((t) => { statsTab = t; return t; });
     return statsPromise.then(() => refreshStats());

@@ -8,13 +8,13 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFi
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const SITE_FILES = ['index.html', 'player.html', 'teams.html', 'team.html', 'guide.html', 'whats-new.html', 'css', 'js', 'config', 'data'];
+export const SITE_FILES = ['index.html', 'player.html', 'teams.html', 'team.html', 'guide.html', 'whats-new.html', 'favicon.svg', 'apple-touch-icon.png', 'css', 'js', 'config', 'data'];
 
 /** Add ?v= to local asset references in HTML, JS module imports and JSON fetch paths. */
 export function stamp(text, ext, version) {
   const v = `?v=${version}`;
   if (ext === '.html') {
-    return text.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)=")((?:js|css)\/[\w./-]+\.(?:js|css))(")/g, `$1$2${v}$3`);
+    return text.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)=")((?:js|css)\/[\w./-]+\.(?:js|css)|favicon\.svg|apple-touch-icon\.png)(")/g, `$1$2${v}$3`);
   }
   if (ext === '.js') {
     return text

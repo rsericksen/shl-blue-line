@@ -30,6 +30,8 @@
   --dv-4: #84b9f3; --dv-4-ink: #0b0b0b;
   --dv-5: #2370cd; --dv-5-ink: #ffffff;
   --dv-6: #0f4a96; --dv-6-ink: #ffffff;
+  /* Medal colors for honor badges; text on them is always near-black. */
+  --medal-gold: #e2b53a; --medal-silver: #c3c8cf; --medal-bronze: #cd8a55; --medal-ink: #0b0b0b;
   --radius: 8px;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -65,6 +67,7 @@
     --dv-4: #1b4f8f; --dv-4-ink: #ffffff;
     --dv-5: #2f7fd9; --dv-5-ink: #ffffff;
     --dv-6: #9dc8f7; --dv-6-ink: #0b0b0b;
+    --medal-gold: #e8bd4a; --medal-silver: #cfd4db; --medal-bronze: #d49462;
   }
 }
 :root[data-theme="dark"] {
@@ -98,6 +101,7 @@
   --dv-4: #1b4f8f; --dv-4-ink: #ffffff;
   --dv-5: #2f7fd9; --dv-5-ink: #ffffff;
   --dv-6: #9dc8f7; --dv-6-ink: #0b0b0b;
+  --medal-gold: #e8bd4a; --medal-silver: #cfd4db; --medal-bronze: #d49462;
 }
 
 * { box-sizing: border-box; }
@@ -112,11 +116,14 @@ a { color: var(--accent); }
 main { max-width: 960px; margin: 0 auto; padding: 16px 16px 48px; }
 
 .site-header {
-  display: flex; align-items: baseline; gap: 16px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px;
   max-width: 960px; margin: 0 auto; padding: 16px;
 }
-.site-header .brand { font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; }
-.site-header { flex-wrap: wrap; }
+.site-header .brand {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none;
+}
+.site-header .brand .logo { height: 26px; width: 26px; flex: none; }
 .site-header nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .site-header nav a { color: var(--text-2); text-decoration: none; font-size: 14px; }
 .site-header nav a:hover, .site-header nav a[aria-current="page"] { color: var(--text); }
@@ -267,11 +274,16 @@ tr.is-peak td:first-child::after { content: " · peak"; color: var(--text-2); fo
   border: 1px solid var(--border); background: var(--surface); font-size: 14px; font-weight: 600;
 }
 .badge.pos { background: var(--accent); color: #fff; border-color: transparent; letter-spacing: 0.02em; }
+/* Final season: inverted (page-colored text on ink) so it reads as a status, not a style or trophy. */
+.badge.final { background: var(--text); color: var(--page); border-color: transparent; }
+.badge.final.mini { font-size: 11px; padding: 0 6px; margin-right: 6px; vertical-align: 1px; }
 .identity .traits { color: var(--text-2); font-size: 13px; }
 
 /* Stats tab */
 .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .card-head h2 { margin: 0; }
+.card-head .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.honors .badge { font-size: 13px; padding: 1px 8px; }
 tfoot td { font-weight: 600; border-top: 1px solid var(--axis); }
 /* Milestones and ranks: long "to pass" notes wrap instead of widening the table. */
 .ranks td, .ranks th { white-space: normal; vertical-align: top; }
@@ -281,7 +293,8 @@ tfoot td { font-weight: 600; border-top: 1px solid var(--axis); }
 /* Team pages */
 .team-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .team-head h1 { margin: 0; }
-.team-swatch { width: 14px; height: 40px; border-radius: 4px; flex: none; box-shadow: inset 0 0 0 1px var(--border); }
+.team-head > div { flex: 1 1 220px; min-width: 0; } /* keeps the swatch beside the name on phones */
+.team-swatch { width: 14px; height: 40px; border-radius: 4px; flex: none; align-self: flex-start; margin-top: 4px; box-shadow: inset 0 0 0 1px var(--border); }
 .season-pick { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); }
 select {
   font: inherit; color: var(--text); background: var(--surface);
@@ -303,7 +316,7 @@ select {
 .heatmap th:first-child, .heatmap td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); z-index: 1; }
 .heatmap td { padding: 0; border: 0; text-align: center; font-variant-numeric: tabular-nums; }
 .heatmap td.cell { min-width: 40px; height: 32px; border-radius: 4px; font-weight: 600; font-size: 13px; }
-.heatmap td.who { padding: 4px 10px 4px 0; white-space: nowrap; font-size: 14px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.heatmap td.who { padding: 4px 10px 4px 0; white-space: nowrap; font-size: 14px; max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
 .heatmap td.who .muted { font-size: 12px; margin-left: 4px; }
 .heatmap tr.unq td.who { opacity: 0.7; }
 .heatmap td.plain { padding: 0 6px; color: var(--text-2); font-size: 13px; }
@@ -323,6 +336,16 @@ select {
 #history-table td:nth-child(2), #history-table th:nth-child(2) { text-align: left; }
 #history-table td:last-child, #history-table th:last-child { text-align: left; }
 .badge.trophy { background: var(--o-star); color: var(--o-star-ink); border-color: transparent; }
+.badge.trophy.junior { background: var(--o-solid); color: var(--o-solid-ink); }
+.badge.medal { color: var(--medal-ink); border-color: transparent; }
+.badge.medal.gold { background: var(--medal-gold); }
+.badge.medal.silver { background: var(--medal-silver); }
+.badge.medal.bronze { background: var(--medal-bronze); }
+button.badge { font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; line-height: inherit; }
+button.badge::after { content: " ▾"; font-size: 11px; opacity: 0.7; }
+button.badge[aria-expanded="true"]::after { content: " ▴"; }
+#honors { margin-top: 6px; }
+.honors td:nth-child(-n+4), .honors th:nth-child(-n+4) { text-align: left; }
 .trophy-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
 .trophy-list li { padding: 3px 0; }
 tr.clickable { cursor: pointer; }

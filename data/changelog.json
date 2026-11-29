@@ -2,6 +2,23 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.8",
+      "date": "2026-11-28",
+      "title": "New logo, championships, medals and league filters",
+      "items": [
+        "Blue Line has a logo: a blue tile with the blue line and a puck crossing it, in the top bar, as the browser tab icon, and as the home-screen icon on phones.",
+        "Player pages show championships and medals under the archetype: Challenge Cups, Four Star Cups, and IIHF and World Juniors medals in gold, silver and bronze. Repeats are grouped (\"4× IIHF gold\"); hover or tap to see the seasons.",
+        "New Championships and medals card on the Stats tab: every Cup, final and medal with the team and the player's playoff games and points.",
+        "League filter on the Stats tab (All, SHL, SMJHL, IIHF, WJC), and IIHF and World Juniors seasons now appear in the stat history.",
+        "Milestones and ranks: pick any franchise the player played for to see his franchise ranks there.",
+        "Players who have announced their retirement but are still playing get a \"Final season\" badge at the top of their page; projections run to the end of that season, and franchise ranks start on their current team.",
+        "Fixed: milestone forecasts for retired players showed \"not by Sundefined\", and milestones past the usual list (like 1,250 points) showed \"not projected\".",
+        "Team pages mark players in their final season with a \"Final\" tag in the current season's player grid.",
+        "Fixed: a few players showed seasons that belonged to an earlier player who had the same league ID.",
+        "Team pages on phones keep the team color beside the team name."
+      ]
+    },
+    {
       "version": "0.7",
       "date": "2026-11-28",
       "title": "Challenge Cups and trophies",

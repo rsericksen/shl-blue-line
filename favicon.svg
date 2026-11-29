@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Blue Line</title>
+  <style>
+    .tile { fill: #257de0; }
+    @media (prefers-color-scheme: dark) { .tile { fill: #338ced; } }
+  </style>
+  <!-- Blue tile: the blue line (white bar) with a puck crossing it on a rising path. -->
+  <rect class="tile" x="2" y="2" width="28" height="28" rx="7.5"/>
+  <rect x="11.5" y="2" width="4" height="28" fill="#ffffff"/>
+  <path d="M5.5 24 C 10 23, 16 21.5, 20 16.5" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/>
+  <circle cx="22.6" cy="13.6" r="3.4" fill="#ffffff"/>
+</svg>
