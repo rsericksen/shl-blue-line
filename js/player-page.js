@@ -6,6 +6,7 @@ import { loadPlayerHonors } from './honors.js';
 import { loadData, outcomeIcon, renderOutlook } from './outlook.js';
 import { loadPlayerProjectionInput } from './player-data.js';
 import { projectScenarios } from './projection.js';
+import { renderRecentTpe } from './recent-tpe.js';
 import { createStatsTab } from './stats-tab.js';
 import { setupTabs } from './tabs.js';
 
@@ -19,6 +20,7 @@ const pid = new URLSearchParams(location.search).get('pid');
 const state = { scenario: 'average', customRate: null, outlook: null, sel: null };
 let ctx;
 let statsTab = null; // created when the Stats tab is first opened
+let drawRecent = null; // redraws the Recent TPE chart once its data has loaded
 const isVisible = (panelId) => !$(panelId).hidden;
 
 function fail(message) {
@@ -174,6 +176,7 @@ function render() {
   const lastActual = points.filter((p) => p.kind === 'actual').at(-1);
   if (lastActual) { lastActual.low = lastActual.tpe; lastActual.high = lastActual.tpe; }
 
+  if (isVisible('panel-projection')) drawRecent?.();
   // A hidden panel has no width to measure; the chart draws when its tab opens.
   if (isVisible('panel-projection')) renderTpeChart($('chart'), points, {
     ariaLabel: `${player.name} TPE by season, actual and projected. Table below.`,
@@ -393,6 +396,13 @@ async function main() {
     onShow: (id) => (id === 'outlook' ? drawOutlook() : id === 'stats' ? showStats() : render()),
   });
   ensureOutlook(); // fills the strip even when the page opens on another tab
+  renderRecentTpe($('recent'), {
+    pid: player.pid,
+    ratePerSeason: ctx.earn.rate,
+    daysPerSeason: ctx.rules.earnRate.daysPerSeason,
+    visible: () => isVisible('panel-projection'),
+    careerStatus: ctx.careerStatus,
+  }).then((draw) => { drawRecent = draw ?? null; });
 }
 
 main();

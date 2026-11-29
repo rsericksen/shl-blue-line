@@ -7,6 +7,7 @@
     "test": "node --test",
     "project": "node scripts/project.mjs",
     "build:index": "node scripts/build-search-index.mjs",
+    "build:tpe": "node scripts/build-tpe-snapshot.mjs",
     "build:shl": "node scripts/build-shl-history.mjs",
     "build:teams": "node scripts/build-team-history.mjs",
     "build:champions": "node scripts/build-champions.mjs",

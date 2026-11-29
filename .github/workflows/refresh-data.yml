@@ -26,6 +26,8 @@ jobs:
           node-version: 22
       - run: npm test
       - run: node scripts/build-search-index.mjs
+      # Daily TPE snapshot: history can't be backfilled, so this runs before anything slower.
+      - run: node scripts/build-tpe-snapshot.mjs
       - run: node scripts/build-shl-history.mjs
       - run: node scripts/build-team-history.mjs
       - run: node scripts/build-champions.mjs

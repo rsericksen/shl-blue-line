@@ -2,6 +2,15 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.9",
+      "date": "2026-11-29",
+      "title": "Daily TPE tracking",
+      "items": [
+        "Blue Line now records every active player's total TPE once a day, starting Nov 29, 2026. The league only shows current TPE, so this history builds up from here.",
+        "New Recent TPE card on the TPE projection tab: TPE gained over the last 7 and 30 days, the recent weekly pace next to the pace the projection assumes, and a daily TPE chart. It fills in as days of history add up."
+      ]
+    },
+    {
       "version": "0.8",
       "date": "2026-11-28",
       "title": "New logo, championships, medals and league filters",

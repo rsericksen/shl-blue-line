@@ -15,7 +15,7 @@ Look up any player to see where their career is heading.
 - **Position and archetype badges:** a playing style (Sniper, Playmaker, Shutdown Defenseman, Workhorse…) from the shape of a player's recent stats.
 - **Outlook tab:** production percentile by SHL year, the chance of a Star or Solid career recomputed each year, and the most similar past SHL careers and NHL careers.
 - **Stats tab:** full SHL and SMJHL stat history (regular season and playoffs), championships and medals (Challenge Cups, Four Star Cups, IIHF and World Juniors medals), a league filter, projected production with likely ranges, and milestones with all-time and franchise ranks.
-- **TPE projection tab:** season-by-season TPE through regression, with conservative / average / optimistic scenarios and a custom earn rate.
+- **TPE projection tab:** recent daily TPE gains (tracked since Nov 29, 2026), and season-by-season TPE through regression, with conservative / average / optimistic scenarios and a custom earn rate.
 - **Team pages:** search by team or city (former names too), then any season: percentile tiles for the team profile, a game-by-game goal-differential trend, a player effectiveness heatmap (Corsi, on-ice goals, sim ratings and more vs. the league), and franchise history with all-time leaders, Challenge Cup wins and playoff results back to S1.
 
 How to read all of it is in the [Guide](https://rsericksen.github.io/shl-blue-line/guide.html). Release history is in [`data/changelog.json`](data/changelog.json), shown on the What's new page.
@@ -35,6 +35,8 @@ Rebuild data (normally done by the daily Action):
 
 ```sh
 npm run build:index              # data/search-index.json   (player search)
+npm run build:tpe                # data/tpe/YYYY-MM.json    (today's TPE for every active player; daily, can't be backfilled;
+                                 #  months older than 3 are thinned to weekly snapshots)
 npm run build:shl                # data/shl-history.json    (every SHL season since S1; incremental)
 npm run build:teams              # data/team-history.json   (every team's record, every season)
 npm run build:champions          # data/champions.json      (champions and medalists: SHL, SMJHL, IIHF, WJC)
