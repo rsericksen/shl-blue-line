@@ -50,13 +50,27 @@ function outcomeFact() {
   if (s.status === 'error' || !s.outcome) return fact('Projected outcome', '–', 'comp data unavailable');
   const div = fact(s.status === 'final' ? 'Career outcome' : 'Projected outcome', '', s.status === 'final'
     ? `${s.stage} SHL years`
-    : `SHL year ${s.stage} · ${Math.round((s.shares.star + s.shares.solid) * 100)}% Solid or better`);
+    : `${s.status === 'prospect' ? 'SMJHL' : 'SHL'} year ${s.stage} · ${Math.round((s.shares.star + s.shares.solid) * 100)}% Solid or better`);
   const dd = div.querySelector('dd');
   const v = document.createElement('span');
   v.className = 'pill-value';
   v.append(outcomeIcon(s.outcome, L), L[s.outcome]);
   dd.prepend(v);
   return div;
+}
+
+/**
+ * Projected TPE at SHL debut (average pace) for the prospect outlook: the first SHL season
+ * if he has one, else max(draft + 3, next season). Null for retired players.
+ */
+function projectedDebut() {
+  const { input, earn, careerStatus, player } = ctx;
+  if (careerStatus === 'retired' || !earn) return null;
+  const cur = input.currentSeason;
+  const season = player.currentLeague === 'SHL' ? cur : Math.max(player.draftSeason + 3, cur + 1);
+  const rows = projectScenarios(input, earn.rate, projectionRules(), earn.rate).average.rows;
+  const row = rows.find((r) => r.season === season) ?? rows.at(-1);
+  return row ? { season, tpe: row.tpe } : null;
 }
 
 function selected(scenarios) {
@@ -364,7 +378,10 @@ async function main() {
   // The outlook loads once (comp data is large); the strip shows its outcome on any tab.
   let outlookPromise = null;
   const ensureOutlook = () => {
-    outlookPromise ??= renderOutlook($('outlook'), { player, shlIndexID: ctx.shlIndexID }).then((o) => {
+    outlookPromise ??= renderOutlook($('outlook'), {
+      player, shlIndexID: ctx.shlIndexID, smjhlIndexID: indexIdFor(player, 1),
+      debut: projectedDebut(), retired: ctx.careerStatus === 'retired',
+    }).then((o) => {
       state.outlook = o;
       render();
       return o;

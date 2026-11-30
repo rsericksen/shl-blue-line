@@ -392,6 +392,8 @@ button.primary { background: var(--accent); color: #fff; border-color: transpare
 @media (max-width: 560px) { .card-controls { grid-template-columns: 1fr; } }
 
 /* Career outlook */
+.prospect-tpe { margin: 8px 0 4px; color: var(--text-2); }
+.prospect-tpe strong { color: var(--text-1); font-variant-numeric: tabular-nums; }
 .outlook-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 4px; }
 .outcome-pill {
   display: inline-flex; align-items: center; gap: 6px; font-weight: 600;

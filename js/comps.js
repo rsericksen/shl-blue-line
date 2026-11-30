@@ -26,7 +26,7 @@ const unpack = (fields, rows) => rows.map((r) => Object.fromEntries(fields.map((
 
 /**
  * Turn a history dataset into careers with per-season percentile profiles.
- * league: 'shl' | 'nhl'. Returns Map id -> career.
+ * league: 'shl' | 'smjhl' | 'nhl'. Returns Map id -> career.
  */
 export function prepareLeague(dataset, league, cfg) {
   const skaters = unpack(dataset.skaterFields, dataset.skaters).map((r) => ({ ...r, group: positionGroup(r.pos) }));
@@ -70,7 +70,7 @@ export function prepareLeague(dataset, league, cfg) {
       const ranks = percentileRanks(have.map((r) => (s === 'gaa' ? -r.raw[s] : r.raw[s])));
       have.forEach((r, i) => { r.pct[s] = ranks[i]; });
     }
-    if (league === 'shl') {
+    if (league !== 'nhl') { // SHL and SMJHL ratings carry TPE (S53+)
       const have = rows.filter((r) => r.tpe != null);
       const ranks = percentileRanks(have.map((r) => r.tpe));
       have.forEach((r, i) => { r.pct.tpe = ranks[i]; });
@@ -83,7 +83,7 @@ export function prepareLeague(dataset, league, cfg) {
     if (!careers.has(r.id)) careers.set(r.id, { id: r.id, name: dataset.names[r.id] ?? String(r.id), league, rows: [] });
     careers.get(r.id).rows.push(r);
   }
-  const lastSeason = league === 'shl' ? dataset.currentSeason : dataset.lastSeason;
+  const lastSeason = league === 'nhl' ? dataset.lastSeason : dataset.currentSeason;
   for (const c of careers.values()) {
     c.rows.sort((a, b) => a.season - b.season);
     const latest = c.rows.at(-1);
@@ -120,7 +120,7 @@ export function classifyOutcome(career, cfg) {
     if (level === 'star' && prods.length >= 2) return 'star';
     return seasons >= cfg.outcomes.establishedAfterSeasons[career.league] ? level : 'developing';
   }
-  const short = career.league === 'shl'
+  const short = career.league !== 'nhl'
     ? career.rows.length < cfg.outcomes.shortCareer.shlSeasons
     : career.totalGp < cfg.outcomes.shortCareer.nhlGames;
   return short ? 'short' : level;
@@ -141,11 +141,12 @@ export function trajectory(career, k) {
 }
 
 /**
- * Weighted RMS percentile gap between two trajectories over seasons 1..k.
- * The latest season counts latestSeasonWeight times. Returns null when the
- * candidate is missing more than (1 - minOverlapShare) of the target's seasons.
+ * Weighted squared percentile gaps between two trajectories over seasons 1..k:
+ * {num, den} (gap = sqrt(num/den)). The latest season counts latestSeasonWeight times.
+ * Returns null when the candidate is missing more than (1 - minOverlapShare) of the
+ * target's seasons, or the target's latest season.
  */
-export function trajectoryGap(target, cand, weights, cfg) {
+export function trajectoryParts(target, cand, weights, cfg) {
   const k = target.length;
   let num = 0, den = 0, need = 0, overlap = 0;
   for (let j = 0; j < k; j++) {
@@ -162,7 +163,13 @@ export function trajectoryGap(target, cand, weights, cfg) {
     }
   }
   if (need === 0 || den === 0 || overlap / need < cfg.minOverlapShare || !cand[k - 1]) return null;
-  return Math.sqrt(num / den);
+  return { num, den };
+}
+
+/** Weighted RMS percentile gap over seasons 1..k (see trajectoryParts), or null. */
+export function trajectoryGap(target, cand, weights, cfg) {
+  const p = trajectoryParts(target, cand, weights, cfg);
+  return p ? Math.sqrt(p.num / p.den) : null;
 }
 
 export const similarity = (gap) => Math.max(0, 100 - gap);

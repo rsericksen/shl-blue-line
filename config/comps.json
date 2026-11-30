@@ -8,14 +8,37 @@
   ],
   "minGpShare": 0.25,
   "features": {
-    "skater": { "g": 1.5, "a": 1.5, "shots": 1, "toi": 1, "hits": 0.75, "blocks": 0.75, "pim": 0.5, "pm": 0.5 },
-    "goalie": { "svpct": 2, "gaa": 1, "wpg": 0.75, "gpShare": 0.75 },
-    "shlOnly": { "tpe": 1.5 }
+    "skater": {
+      "g": 1.5,
+      "a": 1.5,
+      "shots": 1,
+      "toi": 1,
+      "hits": 0.75,
+      "blocks": 0.75,
+      "pim": 0.5,
+      "pm": 0.5
+    },
+    "goalie": {
+      "svpct": 2,
+      "gaa": 1,
+      "wpg": 0.75,
+      "gpShare": 0.75
+    },
+    "shlOnly": {
+      "tpe": 1.5
+    }
   },
   "latestSeasonWeight": 2,
   "minOverlapShare": 0.5,
   "outcomes": {
-    "order": ["star", "solid", "average", "depth", "short", "developing"],
+    "order": [
+      "star",
+      "solid",
+      "average",
+      "depth",
+      "short",
+      "developing"
+    ],
     "labels": {
       "star": "Star",
       "solid": "Solid",
@@ -24,13 +47,41 @@
       "short": "Short career",
       "developing": "Developing"
     },
-    "productionThresholds": { "star": 90, "solid": 70, "average": 40 },
-    "shortCareer": { "shlSeasons": 4, "nhlGames": 200 },
-    "establishedAfterSeasons": { "shl": 7, "nhl": 5 }
+    "productionThresholds": {
+      "star": 90,
+      "solid": 70,
+      "average": 40
+    },
+    "shortCareer": {
+      "shlSeasons": 4,
+      "nhlGames": 200
+    },
+    "establishedAfterSeasons": {
+      "shl": 7,
+      "nhl": 5
+    }
   },
-  "projectedLabel": { "starShare": 0.4, "solidPlusShare": 0.5, "averagePlusShare": 0.5 },
+  "projectedLabel": {
+    "starShare": 0.4,
+    "solidPlusShare": 0.5,
+    "averagePlusShare": 0.5
+  },
   "shlCompsFromSeason": 53,
   "nhlCompsFromSeason": 2005,
   "neighbors": 30,
-  "showComps": 5
+  "showComps": 5,
+  "prospect": {
+    "_notes": [
+      "SMJHL prospects: junior careers since juniorFromSeason (ratings/TPE start S53) matched by SMJHL year,",
+      "with junior TPE percentile and TPE at SHL debut (target: average projection) as extra features.",
+      "Never reaching the SHL counts as 'short' once a player has been out of junior neverReachedAfter seasons."
+    ],
+    "juniorFromSeason": 53,
+    "juniorTpeWeight": 1,
+    "debutTpeWeight": 6,
+    "neverReachedAfter": 3,
+    "debutWindow": 5,
+    "debutMinPool": 150,
+    "showPlaysLike": 5
+  }
 }

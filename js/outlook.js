@@ -5,6 +5,7 @@ import {
   careerStage, nearestCareers, nearestSeasons, outcomeProbabilities, positionGroup,
   prepareLeague, productionPct, projectedLabel,
 } from './comps.js';
+import { attachShlResults, linkJuniorToShl, prospectComps, prospectProbabilities, styleProfile } from './prospect.js';
 
 const ICONS = { star: '★', solid: '●', average: '◐', depth: '○', short: '×', developing: '↗' };
 const pctFmt = (v) => `${Math.round(v * 100)}%`;
@@ -24,10 +25,28 @@ export async function loadData() {
       nhlData,
       shl: prepareLeague(shlData, 'shl', cfg),
       nhl: prepareLeague(nhlData, 'nhl', cfg),
+      search,
       pidByIndex: new Map((search?.players ?? []).filter((p) => p.shlIndexID != null).map((p) => [p.shlIndexID, p.pid])),
     }));
   }
   return cache;
+}
+
+let jrCache;
+/** SMJHL careers linked to their SHL results (loaded only for prospects). */
+export async function loadProspectData() {
+  jrCache ??= Promise.all([loadData(), fetch('data/smjhl-history.json').then((r) => {
+    if (!r.ok) throw new Error(`data/smjhl-history.json: HTTP ${r.status}`);
+    return r.json();
+  })]).then(([d, jrData]) => {
+    const jr = prepareLeague(jrData, 'smjhl', d.cfg);
+    const players = d.search?.players ?? [];
+    const link = linkJuniorToShl(jr, d.shl, players.map((p) => [p.smjhlIndexID, p.shlIndexID]));
+    const debutPct = attachShlResults(jr, d.shl, link, jrData.currentSeason, d.cfg.prospect);
+    const pidByJr = new Map(players.filter((p) => p.smjhlIndexID != null).map((p) => [p.smjhlIndexID, p.pid]));
+    return { ...d, jrData, jr, debutPct, pidByJr };
+  });
+  return jrCache;
 }
 
 function h(tag, props = {}, ...children) {
@@ -60,7 +79,7 @@ function compList(items, labels) {
   )));
 }
 
-export async function renderOutlook(root, { player, shlIndexID }) {
+export async function renderOutlook(root, { player, shlIndexID, smjhlIndexID = null, debut = null, retired = false }) {
   root.replaceChildren(h('p', { class: 'muted' }, 'Loading comps…'));
   let d;
   try {
@@ -73,6 +92,9 @@ export async function renderOutlook(root, { player, shlIndexID }) {
   const L = cfg.outcomes.labels;
   const target = shlIndexID != null ? shl.get(shlIndexID) : null;
   const k = target ? careerStage(target) : 0;
+  if ((!target || k === 0) && !retired && (smjhlIndexID != null || player.currentLeague === 'SMJHL')) {
+    return renderProspect(root, { player, smjhlIndexID, debut });
+  }
   if (!target || k === 0) {
     root.replaceChildren(h('p', { class: 'muted' }, 'The career outlook appears once the player has an SHL season with enough games.'));
     return { draw() {}, summary: { status: 'none' }, labels: L };
@@ -208,6 +230,162 @@ export async function renderOutlook(root, { player, shlIndexID }) {
     shlComps: shlItems.slice(0, 3).map((x) => ({ name: x.name, similarity: x.similarity, outcome: x.outcome, detail: x.detail })),
     nhlComps: nhlItems.slice(0, 3).map((x) => ({ name: x.name, similarity: x.similarity, outcome: x.outcome, detail: x.detail })),
     playsLike: likeItems.slice(0, 1).map((x) => ({ name: x.name, similarity: x.similarity, detail: x.detail })),
+    shares: latest.shares,
+  };
+  return { draw, summary, labels: L, card };
+}
+
+const ord = (n) => { const v = Math.round(n); const s = ['th', 'st', 'nd', 'rd'], m = v % 100; return `${v}${s[(m - 20) % 10] || s[m] || s[0]}`; };
+const seasonSpan = (a, b) => (a === b ? `S${a}` : `S${a}–S${b}`);
+
+/**
+ * Prospect outlook for a player without a qualified SHL season: his SMJHL years matched to
+ * past junior careers (with junior TPE and TPE at SHL debut), their SHL outcomes, and NHL
+ * players with a similar style. debut: {season, tpe} from the average projection, or null.
+ */
+async function renderProspect(root, { player, smjhlIndexID, debut }) {
+  let d;
+  try {
+    d = await loadProspectData();
+  } catch (err) {
+    root.replaceChildren(h('p', { class: 'error' }, `Could not load junior data (${err.message}).`));
+    return { draw() {}, summary: { status: 'error' } };
+  }
+  const { cfg, jr, jrData, nhl } = d;
+  const L = cfg.outcomes.labels;
+  const p = cfg.prospect;
+  // New players can be missing their portal index link: fall back to a unique name in this season.
+  const nameKey = (n) => (n ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const byName = smjhlIndexID == null
+    ? [...jr.values()].filter((c) => c.last === jrData.currentSeason && nameKey(c.name) === nameKey(player.name))
+    : [];
+  const target = smjhlIndexID != null ? jr.get(smjhlIndexID) : byName.length === 1 ? byName[0] : null;
+  const k = target ? careerStage(target) : 0;
+  if (!target || k === 0) {
+    root.replaceChildren(h('p', { class: 'muted' }, 'The prospect outlook appears once the player has played enough SMJHL games this season.'));
+    return { draw() {}, summary: { status: 'none' }, labels: L };
+  }
+
+  const group = positionGroup(player.position);
+  const prodName = group === 'G' ? 'Save % percentile' : 'Points/GP percentile';
+  const debutPct = debut ? d.debutPct(debut.tpe, debut.season) : null;
+  const probs = prospectProbabilities(target, k, debutPct, jr, cfg);
+  const latest = probs.at(-1);
+  const label = projectedLabel(latest.shares, cfg);
+  const comps = prospectComps(target, k, debutPct, jr, cfg, { limit: cfg.showComps });
+  const profile = styleProfile(target, cfg);
+  const style = nearestSeasons({ group, pct: profile }, nhl, cfg, p.showPlaysLike);
+  const summary = { status: 'prospect', outcome: label, stage: k, n: latest.n, shares: latest.shares };
+
+  const head = h('div', { class: 'outlook-head' },
+    label ? h('span', { class: 'outcome-pill' }, outcomeIcon(label, L), `Projected ${L[label]}`) : null,
+    h('span', { class: 'muted small' }, `SMJHL year ${k} · SHL outcomes of the ${latest.n} most similar junior careers (S${p.juniorFromSeason}+) at the same stage`),
+  );
+
+  // TPE growth: projected TPE at SHL debut against SHL rookies.
+  const tpeLine = debut && debutPct != null
+    ? h('p', { class: 'prospect-tpe' },
+      h('strong', {}, `${Math.round(debut.tpe).toLocaleString('en-US')} TPE`),
+      ` projected at SHL debut (S${debut.season}, average pace): `,
+      h('strong', {}, `${ord(Math.min(99, debutPct))} percentile`),
+      ` of SHL rookies in nearby seasons. TPE growth counts as much as stats when picking comps.`)
+    : h('p', { class: 'small muted' }, 'No TPE projection available: comps use junior stats and junior TPE only.');
+
+  // Production columns by SMJHL year
+  const byNo = new Map(target.rows.map((r) => [r.no, r]));
+  const bars = [];
+  for (let j = 1; j <= k; j++) {
+    const r = byNo.get(j);
+    const inProgress = r && r.season === jrData.currentSeason;
+    // (rows before the first full junior season have no year number and aren't shown)
+    const value = r && r.qualified ? productionPct(r) : null;
+    const rows = [];
+    if (r) {
+      if (value != null) rows.push([String(r0(value)), prodName]);
+      if (group === 'G') {
+        if (r.raw.svpct != null) rows.push([r.raw.svpct.toFixed(3), 'save %']);
+      } else {
+        rows.push([`${r.g}G ${r.a}A`, `${r.gp} GP${inProgress ? ', in progress' : ''}`]);
+      }
+      if (r.pct.tpe != null) rows.push([String(r0(r.pct.tpe)), 'junior TPE percentile']);
+    } else {
+      rows.push(['–', 'no SMJHL games']);
+    }
+    bars.push({ label: `J${j}`, sublabel: r ? `S${r.season}` : '', value, partial: inProgress, title: `SMJHL year ${j}${r ? ` · S${r.season}` : ''}`, rows });
+  }
+  const colWrap = h('div', { class: 'chart-wrap' });
+  const lineWrap = h('div', { class: 'chart-wrap' });
+
+  const mixOrder = cfg.outcomes.order.filter((o) => o !== 'developing');
+  const mix = h('div', { class: 'mix', role: 'img', 'aria-label': mixOrder.map((o) => `${L[o]} ${pctFmt(latest.shares[o])}`).join(', ') },
+    mixOrder.filter((o) => latest.shares[o] > 0).map((o) => h('div', {
+      title: `${L[o]}: ${pctFmt(latest.shares[o])}`,
+      style: { flex: `${latest.shares[o]} 1 0`, background: `var(--o-${o})`, color: `var(--o-${o}-ink)` },
+    }, latest.shares[o] >= 0.1 ? pctFmt(latest.shares[o]) : '')),
+  );
+  const legend = h('ul', { class: 'legend' }, cfg.outcomes.order.filter((o) => o !== 'developing').map((o) => h('li', {}, outcomeIcon(o, L), L[o])));
+
+  const compItems = comps.map((n) => {
+    const c = n.career;
+    const pid = d.pidByJr.get(c.id) ?? (c.shl ? d.pidByIndex.get(c.shl.id) : undefined);
+    const jrSpan = `SMJHL ${seasonSpan(c.rows[0].season, c.last)}`;
+    const shlPart = c.shl
+      ? `SHL ${seasonSpan(c.shl.rows[0].season, c.shl.last)} · ${c.shl.rows.length} seasons${c.debutTpe ? ` · debut ${c.debutTpe.toLocaleString('en-US')} TPE` : ''}`
+      : 'didn’t reach the SHL';
+    return { name: c.name, href: pid != null ? `player.html?pid=${pid}` : null, similarity: n.similarity, outcome: c.outcome, detail: `${jrSpan} · ${shlPart}` };
+  });
+  const styleItems = style.map((n) => {
+    const r = n.row;
+    const season = `${r.season}-${String(r.season + 1).slice(2)}`;
+    const line = group === 'G' ? `${(1 - r.ga / r.sa).toFixed(3)} sv% in ${r.gp} GP` : `${r.g}G ${r.a}A in ${r.gp} GP`;
+    return { name: n.career.name, similarity: n.similarity, outcome: n.career.outcome, detail: `closest: ${season} · ${line} · ${n.career.totalGp.toLocaleString('en-US')} career GP` };
+  });
+
+  const t = cfg.outcomes.productionThresholds;
+  const footnote = h('p', { class: 'small muted' },
+    `Method: each SMJHL season becomes percentiles within its season and position group, among players with at least ${r0(cfg.minGpShare * 100)}% of the season's max games, `
+    + `plus junior TPE percentile. Comps are junior careers since S${p.juniorFromSeason} whose SHL story is finished: a completed SHL career, or no SHL games ${p.neverReachedAfter}+ seasons after junior (counted as Short career). `
+    + `Similarity = 100 minus the weighted RMS percentile gap over SMJHL years 1–${k} (latest year counts double) and TPE at SHL debut as a percentile of rookies within ${p.debutWindow} seasons `
+    + `(this player: average projection; comps who never reached the SHL: the TPE they left junior with). Probabilities = SHL outcome shares among the ${cfg.neighbors} nearest. `
+    + `Outcomes: Star ≥ ${t.star}, Solid ≥ ${t.solid}, Average ≥ ${t.average} second-best ${group === 'G' ? 'save %' : 'points/GP'} percentile in the SHL; Short career = under ${cfg.outcomes.shortCareer.shlSeasons} SHL seasons, including none. `
+    + `In a back-test on junior careers from S70–S80, adding debut TPE cut the error on Solid-or-better chances by about a third. `
+    + `NHL style: the NHL seasons (${cfg.nhlCompsFromSeason}-${String(cfg.nhlCompsFromSeason + 1).slice(2)} on) closest to this player's average junior percentile profile, like a draft-prospect comparison; it describes style, not level. `
+    + `These are similar profiles, not a forecast.`);
+
+  root.replaceChildren(
+    head,
+    tpeLine,
+    h('div', { class: 'grid-2' },
+      h('div', {}, h('h3', {}, `${prodName} by SMJHL year`), colWrap,
+        h('p', { class: 'small muted' }, 'Faded column = season in progress. 50 = SMJHL median for the position.')),
+      h('div', {}, h('h3', {}, 'Chance of SHL outcome, recomputed each junior year'), lineWrap),
+    ),
+    h('div', { style: { marginTop: '16px' } },
+      h('h3', {}, `SHL outcomes of the ${latest.n} nearest junior careers`), mix, legend),
+    h('div', { class: 'comps' },
+      h('div', {}, h('h3', {}, 'Junior comps'), h('p', { class: 'small muted' }, `Closest first ${k} SMJHL year${k === 1 ? '' : 's'} and debut TPE; icon = how their SHL career went`), compList(compItems, L)),
+      h('div', {}, h('h3', {}, 'NHL style comps'), h('p', { class: 'small muted' }, 'NHL players whose seasons look most like this junior profile'), compList(styleItems, L)),
+    ),
+    footnote,
+  );
+
+  const draw = () => {
+    renderPercentileColumns(colWrap, bars, { ariaLabel: `${prodName} by SMJHL year` });
+    const xs = probs.map((q) => ({ label: `J${q.stage}`, sublabel: byNo.get(q.stage) ? `S${byNo.get(q.stage).season}` : '' }));
+    renderProbabilityLines(lineWrap, xs, [
+      { name: 'Solid+', color: 'var(--series-1)', values: probs.map((q) => (q.shares ? q.shares.star + q.shares.solid : null)) },
+      { name: 'Star', color: 'var(--series-2)', values: probs.map((q) => (q.shares ? q.shares.star : null)) },
+    ], { ariaLabel: 'Chance of Star and Solid-or-better SHL outcome by SMJHL year', title: (i) => `SMJHL year ${probs[i].stage} · ${probs[i].n} comps` });
+  };
+  const card = {
+    stage: k,
+    unit: 'SMJHL',
+    prodName,
+    compTitles: ['Junior comps', 'NHL style'],
+    bars: bars.map((b) => ({ label: b.label, season: b.sublabel, value: b.value, partial: b.partial })),
+    shlComps: compItems.slice(0, 3).map((x) => ({ name: x.name, similarity: x.similarity, outcome: x.outcome, detail: x.detail })),
+    nhlComps: styleItems.slice(0, 3).map((x) => ({ name: x.name, similarity: x.similarity, outcome: x.outcome, detail: x.detail })),
+    playsLike: [],
     shares: latest.shares,
   };
   return { draw, summary, labels: L, card };

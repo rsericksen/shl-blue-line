@@ -100,7 +100,7 @@ export async function gatherCardData(page) {
     teamColors: team?.colors ?? null,
     badges,
     keys,
-    production: { title: c?.prodName ?? 'Production percentile', bars: c?.bars ?? [] },
+    production: { title: c?.prodName ?? 'Production percentile', unit: c?.unit ?? 'SHL', bars: c?.bars ?? [] },
     tpe: {
       title: retired ? 'TPE by season' : `TPE path · ${({ conservative: 'conservative', optimistic: 'optimistic', custom: 'custom' })[sel?.name] ?? 'average'} projection`,
       // A window around now (recent history, next several seasons) that always includes the peak.
@@ -109,7 +109,7 @@ export async function gatherCardData(page) {
       peak: peak ? { season: peak.season, tpe: peak.tpe } : null,
     },
     tiles,
-    comps: { stage: c?.stage ?? 0, shl: c?.shlComps ?? [], nhl: c?.nhlComps ?? [], playsLike: c?.playsLike?.[0] ?? null },
+    comps: { stage: c?.stage ?? 0, unit: c?.unit ?? 'SHL', titles: c?.compTitles ?? ['SHL', 'NHL'], shl: c?.shlComps ?? [], nhl: c?.nhlComps ?? [], playsLike: c?.playsLike?.[0] ?? null },
     honors: groups.map((g) => ({ label: groupLabel(g), kind: g.kind, league: g.league, medal: MEDALS[g.place] })),
     honorsNote: groups.length ? `${Object.values(CUP_NAMES).join(' (SHL), ')} (SMJHL); ${LEAGUE_NAMES[2]} and WJC medals` : '',
     career: { items: careerItems, note: careerNote },

@@ -128,9 +128,9 @@ function sectionFrame(ctx, r, title, t) {
 
 // ---------- sections ----------
 function drawProduction(ctx, r, d, t) {
-  const a = sectionFrame(ctx, r, `${d.production.title} by SHL year`, t);
+  const a = sectionFrame(ctx, r, `${d.production.title} by ${d.production.unit} year`, t);
   const bars = d.production.bars.slice(-12);
-  if (!bars.length) { text(ctx, 'No SHL seasons yet', a.x, a.y + 30, { size: 16, color: t.muted }); return; }
+  if (!bars.length) { text(ctx, `No ${d.production.unit} seasons yet`, a.x, a.y + 30, { size: 16, color: t.muted }); return; }
   const base = a.y + a.h - 34;
   const top = a.y + 22;
   const band = a.w / bars.length;
@@ -216,8 +216,8 @@ function drawTiles(ctx, r, d, t) {
 }
 
 function drawComps(ctx, r, d, t) {
-  const a = sectionFrame(ctx, r, `Most similar careers · first ${d.comps.stage} SHL year${d.comps.stage === 1 ? '' : 's'}`, t);
-  const cols = [['SHL', d.comps.shl], ['NHL', d.comps.nhl]];
+  const a = sectionFrame(ctx, r, `Most similar careers · first ${d.comps.stage} ${d.comps.unit} year${d.comps.stage === 1 ? '' : 's'}`, t);
+  const cols = [[d.comps.titles[0], d.comps.shl], [d.comps.titles[1], d.comps.nhl]];
   const cw = (a.w - 20) / 2;
   const lineH = Math.min(78, (a.h - 70) / 3);
   const big = lineH >= 62;

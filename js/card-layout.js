@@ -7,7 +7,7 @@ export const FORMATS = {
 };
 
 export const SECTIONS = [
-  { key: 'production', label: 'Production by SHL year' },
+  { key: 'production', label: 'Production by year' },
   { key: 'tpe', label: 'TPE path' },
   { key: 'tiles', label: 'Percentile tiles' },
   { key: 'comps', label: 'Comps' },

@@ -2,6 +2,18 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.13",
+      "date": "2026-11-30",
+      "title": "Prospect outlook for SMJHL players",
+      "items": [
+        "SMJHL players no longer have to wait for an SHL season: the Outlook tab now shows a prospect outlook built from their junior career.",
+        "Junior comps: past SMJHL players whose junior years looked most like yours, with how their SHL careers turned out. Matching uses junior stats, junior TPE, and your projected TPE at SHL debut compared with past SHL rookies.",
+        "A projected SHL outcome and the chance of a Solid or Star career, recomputed each junior year.",
+        "NHL style comps, like a draft-prospect report: NHL players whose seasons look most like your junior profile.",
+        "Share cards for prospects show production by SMJHL year and the junior and NHL style comps."
+      ]
+    },
+    {
       "version": "0.12",
       "date": "2026-11-29",
       "title": "Shareable player cards",
