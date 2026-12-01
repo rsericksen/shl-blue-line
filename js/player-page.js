@@ -4,7 +4,7 @@ import { indexIdFor } from './api.js';
 import { MEDALS, groupHonors, groupLabel, honorName } from './awards.js';
 import { loadPlayerHonors } from './honors.js';
 import { loadData, outcomeIcon, renderOutlook } from './outlook.js';
-import { loadPlayerProjectionInput } from './player-data.js';
+import { loadPlayerProjectionInput, loadSearchRow } from './player-data.js';
 import { projectScenarios } from './projection.js';
 import { createCardTab } from './card-tab.js';
 import { rememberPlayer } from './recent-players.js';
@@ -28,6 +28,65 @@ const isVisible = (panelId) => !$(panelId).hidden;
 function fail(message) {
   $('status').textContent = message;
   $('status').classList.add('error');
+  $('status-detail').textContent = '';
+}
+
+// ---------- loading: preview from our own data, live data from the league site ----------
+const POS_ABBR = { 'center': 'C', 'left wing': 'LW', 'right wing': 'RW', 'left defense': 'LD', 'right defense': 'RD', 'goalie': 'G' };
+const LIVE_TIMEOUT_MS = 60000;
+const SLOW_AFTER_S = 4;
+
+/** Name, position, team and TPE from the nightly search index, shown while the league site answers. */
+function renderPreview(row) {
+  if (!row) return;
+  document.title = `${row.name} · Blue Line`;
+  $('preview-name').textContent = row.name;
+  const final = row.status === 'retired' && row.team;
+  const where = row.status === 'retired' && !final ? 'Retired' : [row.league, row.team].filter(Boolean).join(' ') || 'Unassigned';
+  $('preview-meta').textContent = [POS_ABBR[String(row.pos).toLowerCase()] ?? row.pos, where, final ? 'final season' : null,
+    row.tpe != null ? `${row.tpe.toLocaleString('en-US')} TPE (as of last night)` : null].filter(Boolean).join(' · ');
+  $('preview-name').hidden = false;
+  $('preview-meta').hidden = false;
+}
+
+/**
+ * Load live data, telling the reader what's happening: a "slow" note with the seconds
+ * waited, then (on error or timeout) a Try again button. Resolves with the data.
+ */
+async function loadLive(pidValue, rules, hint) {
+  for (;;) {
+    const start = Date.now();
+    $('status').classList.remove('error');
+    $('status').textContent = 'Loading live data from the league site…';
+    $('retry').hidden = true;
+    let slow = false;
+    const tick = setInterval(() => {
+      const s = Math.round((Date.now() - start) / 1000);
+      if (s >= SLOW_AFTER_S && !slow) {
+        slow = true;
+        $('status').textContent = 'The league site is responding slowly. Still waiting…';
+      }
+      if (slow) $('status-detail').textContent = `${s} s so far. Stats, comps and the outlook appear as soon as it answers.`;
+    }, 1000);
+    try {
+      return await loadPlayerProjectionInput(pidValue, rules, { hint, timeoutMs: LIVE_TIMEOUT_MS });
+    } catch (err) {
+      const timedOut = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+      const offline = err instanceof TypeError; // fetch's network failure
+      fail(timedOut
+        ? `The league site didn't answer within ${LIVE_TIMEOUT_MS / 1000} seconds. It's probably busy; try again in a moment.`
+        : offline
+          ? "Couldn't reach the league site. It may be down or your connection dropped; try again in a moment."
+          : `Couldn't load player ${pidValue} from the league site (${err.message}).`);
+      if (/No portal player/.test(err?.message ?? '')) throw err; // a wrong ID won't get better
+      $('retry').hidden = false;
+      $('retry').focus();
+      await new Promise((r) => $('retry').addEventListener('click', r, { once: true }));
+    } finally {
+      clearInterval(tick);
+      $('status-detail').textContent = '';
+    }
+  }
 }
 
 function fact(label, value, sub) {
@@ -352,13 +411,19 @@ async function main() {
     fail('No player selected. Use the search page to pick one.');
     return;
   }
+  // Start everything that doesn't need the league site right away: the preview from our own
+  // index, and the comp data the outlook needs (it downloads while the league site answers).
+  loadData().catch(() => {});
+  const [rules, hint] = await Promise.all([
+    fetch('config/rules.json').then((r) => r.json()),
+    loadSearchRow(pid),
+  ]);
+  renderPreview(hint);
   try {
-    const rulesRes = await fetch('config/rules.json');
-    const rules = await rulesRes.json();
-    const data = await loadPlayerProjectionInput(pid, rules);
+    const data = await loadLive(pid, rules, hint);
     ctx = { ...data, rules };
   } catch (err) {
-    fail(`Could not load player ${pid}: ${err.message}`);
+    if (!$('status').classList.contains('error')) fail(`Could not load player ${pid}: ${err.message}`);
     return;
   }
 
@@ -433,7 +498,7 @@ async function main() {
     resizeTimer = setTimeout(() => { render(); if (isVisible('panel-outlook')) drawOutlook(); }, 150);
   });
 
-  $('status').hidden = true;
+  $('loading').hidden = true;
   $('content').hidden = false;
   render();
   setupTabs($('tabs'), {

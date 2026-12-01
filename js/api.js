@@ -16,8 +16,8 @@ async function getJSON(url, { timeoutMs } = {}) {
 }
 
 /** Portal record for one player (the API returns a one-element array). */
-export async function fetchPortalPlayer(pid) {
-  const data = await getJSON(`${PORTAL}/player?pid=${encodeURIComponent(pid)}`);
+export async function fetchPortalPlayer(pid, opts = {}) {
+  const data = await getJSON(`${PORTAL}/player?pid=${encodeURIComponent(pid)}`, opts);
   if (!Array.isArray(data) || data.length === 0) throw new Error(`No portal player with pid ${pid}`);
   return data[0];
 }
@@ -28,13 +28,13 @@ export function fetchAllPortalPlayers() {
 }
 
 /** All seasons of index ratings for one player (index ID, not portal pid). */
-export function fetchIndexRatingsHistory(indexID, league = LEAGUES.SHL) {
-  return getJSON(`${INDEX}/players/ratings/${encodeURIComponent(indexID)}?league=${league}`);
+export function fetchIndexRatingsHistory(indexID, league = LEAGUES.SHL, opts = {}) {
+  return getJSON(`${INDEX}/players/ratings/${encodeURIComponent(indexID)}?league=${league}`, opts);
 }
 
 /** All teams in a league for the current season, with standings stats. */
-export function fetchTeams(league = LEAGUES.SHL) {
-  return getJSON(`${INDEX}/teams?league=${league}`);
+export function fetchTeams(league = LEAGUES.SHL, opts = {}) {
+  return getJSON(`${INDEX}/teams?league=${league}`, opts);
 }
 
 /**

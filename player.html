@@ -20,7 +20,13 @@
     </nav>
   </header>
   <main>
-    <p id="status" class="muted" aria-live="polite">Loading player…</p>
+    <div id="loading" class="loading-player">
+      <h1 id="preview-name" hidden></h1>
+      <p id="preview-meta" class="muted" hidden></p>
+      <p id="status" class="muted" aria-live="polite">Loading player…</p>
+      <p id="status-detail" class="small muted"></p>
+      <button type="button" id="retry" class="primary" hidden>Try again</button>
+    </div>
 
     <div id="content" hidden>
       <h1 id="name"></h1>

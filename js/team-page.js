@@ -3,6 +3,7 @@
 // franchise history. Season data loads live from the index API; history from data files.
 import { divergingStep, renderLineChart } from './chart.js';
 import { fromColumns } from './history-format.js';
+import { LIVE_TIMEOUT_MS, showError, showLoading } from './live-status.js';
 import { careerTotals } from './milestones.js';
 import { setupTabs } from './tabs.js';
 import { leagueContext, onTeam, projectLeague, teamTotals, tpeHistoryIndex } from './team-outlook.js';
@@ -54,7 +55,7 @@ function scaleLegend(target, text) {
 // ---------- data ----------
 const seasonCache = new Map();
 async function getJSON(path) {
-  const r = await fetch(`${INDEX}${path}`);
+  const r = await fetch(`${INDEX}${path}`, { signal: AbortSignal.timeout(LIVE_TIMEOUT_MS) });
   if (!r.ok) throw new Error(`${r.status} from ${path}`);
   return r.json();
 }
@@ -67,7 +68,8 @@ function loadSeason(season) {
       getJSON(`/players/stats?${q}&type=regular`),
       getJSON(`/goalies/stats?${q}&type=regular`),
       season >= 53 ? getJSON(`/schedule?${q}`).catch(() => []) : [],
-    ]).then(([teams, teamStats, skaters, goalies, schedule]) => ({ teams, teamStats, skaters, goalies, schedule })));
+    ]).then(([teams, teamStats, skaters, goalies, schedule]) => ({ teams, teamStats, skaters, goalies, schedule }))
+      .catch((err) => { seasonCache.delete(season); throw err; })); // a failed load isn't kept: Try again refetches
   }
   return seasonCache.get(season);
 }
@@ -100,14 +102,27 @@ async function selectSeason(s, { push = true } = {}) {
   }
   const standing = hist.rows.find((r) => r.season === s && r.tid === tid);
   renderHeader(standing);
-  $('tiles').replaceChildren(h('p', { class: 'muted' }, `Loading S${s}…`));
+  // Overview tiles/trend and the Players grid need this season live from the league site;
+  // the header, Future and History use Blue Line's own files and don't wait for it.
+  current = null;
+  const liveBoxes = [$('tiles'), $('grid-skaters')];
+  $('trend').replaceChildren();
+  $('trend-note').textContent = '';
+  $('grid-goalies').replaceChildren();
+  $('grid-mode').replaceChildren();
+  $('grid-note').textContent = '';
+  const stop = showLoading(liveBoxes, `S${s} from the league site`);
+  renderVisible();
   let data;
   try {
     data = await loadSeason(s);
   } catch (err) {
-    $('tiles').replaceChildren(h('p', { class: 'error' }, `Could not load S${s} (${err.message}).`));
+    stop();
+    if (season !== s) return;
+    for (const box of liveBoxes) showError(box, err, () => selectSeason(s, { push: false }));
     return;
   }
+  stop();
   if (season !== s) return; // a newer selection won
   const standings = hist.rows.filter((r) => r.season === s);
   const contexts = teamContexts({ standings, teams: data.teams, teamStats: Array.isArray(data.teamStats) ? data.teamStats : [], skaters: data.skaters, goalies: data.goalies });
@@ -374,7 +389,7 @@ function deltaStep(d) {
 async function renderFuture() {
   const { byTeam, seasons, totals } = await loadOutlook();
   const cur = hist.currentSeason;
-  const name = hist.franchises[tid]?.name ?? current.standing.name;
+  const name = hist.franchises[tid]?.name ?? hist.rows.filter((r) => r.tid === tid).at(-1)?.name ?? 'this team';
   const list = byTeam.get(tid) ?? [];
   const ctxRows = leagueContext(totals, tid, seasons);
   const k = (v) => `${(v / 1000).toFixed(1)}k`;
@@ -458,10 +473,10 @@ async function renderFuture() {
 // ---------- tabs + boot ----------
 let tabs;
 function renderVisible() {
-  if (!current) return;
-  if (!$('panel-overview').hidden) drawTrend();
+  // Live-data views wait for `current`; Future and History only need our own files.
+  if (current && !$('panel-overview').hidden) drawTrend();
   if (!$('panel-future').hidden) renderFuture().catch((err) => $('future-facts').replaceChildren(h('p', { class: 'error' }, `Could not build the outlook (${err.message}).`)));
-  if (!$('panel-players').hidden) renderGrid();
+  if (current && !$('panel-players').hidden) renderGrid();
   if (!$('panel-history').hidden) {
     renderHistory();
     for (const tr of document.querySelectorAll('#history-table tbody tr')) {

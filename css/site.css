@@ -561,3 +561,20 @@ details summary { cursor: pointer; color: var(--text-2); }
 .help-pop p { margin: 0 0 8px; font-weight: 400; }
 .help-pop .help-title { font-weight: 700; }
 .help-pop a { font-size: 13px; }
+
+/* Player page while the league site answers (js/player-page.js loadLive) */
+.loading-player h1 { margin-bottom: 4px; }
+.loading-player #status { margin: 16px 0 4px; }
+.loading-player #status:not(.error)::before {
+  content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px;
+  border: 2px solid var(--axis); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .loading-player #status::before { animation: none; } }
+.loading-player #retry { margin-top: 8px; min-height: 44px; }
+.live-status::before {
+  content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px;
+  border: 2px solid var(--axis); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .live-status::before { animation: none; } }
+.live-retry { min-height: 44px; }

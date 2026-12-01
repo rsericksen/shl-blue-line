@@ -31,13 +31,18 @@ export function careerStatusOf(status, history, currentSeason) {
  * index, which fills them nightly from the league history files (js/index-links.js).
  * Added records carry `filled: true` and no startSeason.
  */
+let searchIndex = null;
+/** This player's row in data/search-index.json (nightly), or null. Cached per page. */
+export async function loadSearchRow(pid) {
+  searchIndex ??= fetch('data/search-index.json').then((r) => (r.ok ? r.json() : { players: [] })).catch(() => ({ players: [] }));
+  return (await searchIndex).players.find((p) => p.pid === Number(pid)) ?? null;
+}
+
 export async function fillMissingIndexRecords(player) {
   const have = new Set((player.indexRecords ?? []).map((r) => r.leagueID));
   if (have.has(LEAGUES.SHL) && have.has(LEAGUES.SMJHL)) return player;
   try {
-    const res = await fetch('data/search-index.json');
-    if (!res.ok) return player;
-    const row = (await res.json()).players.find((p) => p.pid === player.pid);
+    const row = await loadSearchRow(player.pid);
     const add = [[LEAGUES.SHL, row?.shlIndexID], [LEAGUES.SMJHL, row?.smjhlIndexID]]
       .filter(([league, id]) => id != null && !have.has(league))
       .map(([leagueID, indexID]) => ({ leagueID, indexID, filled: true }));
@@ -46,13 +51,25 @@ export async function fillMissingIndexRecords(player) {
   return player;
 }
 
-export async function loadPlayerProjectionInput(pid, rules) {
-  const player = await fillMissingIndexRecords(await fetchPortalPlayer(pid));
+/**
+ * Everything the player page needs from the league APIs. opts.hint (the player's search-index
+ * row) lets the index calls start at the same time as the portal call instead of after it
+ * (the portal can take 20+ seconds); opts.timeoutMs bounds each call.
+ */
+export async function loadPlayerProjectionInput(pid, rules, { hint = null, timeoutMs } = {}) {
+  const t = { timeoutMs };
+  const teamsP = fetchTeams(LEAGUES.SHL, t);
+  teamsP.catch(() => {}); // handled where it's awaited
+  const early = hint?.shlIndexID != null ? fetchIndexRatingsHistory(hint.shlIndexID, LEAGUES.SHL, t) : null;
+  early?.catch(() => {}); // awaited below only if the portal agrees on the ID
+  const player = await fillMissingIndexRecords(await fetchPortalPlayer(pid, t));
   const shlIndexID = indexIdFor(player, LEAGUES.SHL);
 
   const [teams, ratings] = await Promise.all([
-    fetchTeams(LEAGUES.SHL),
-    shlIndexID != null ? fetchIndexRatingsHistory(shlIndexID, LEAGUES.SHL) : Promise.resolve([]),
+    teamsP,
+    shlIndexID == null ? Promise.resolve([])
+      : early && shlIndexID === hint.shlIndexID ? early
+        : fetchIndexRatingsHistory(shlIndexID, LEAGUES.SHL, t),
   ]);
 
   const currentSeason = teams[0].season;

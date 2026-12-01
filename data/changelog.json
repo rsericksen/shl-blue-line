@@ -2,6 +2,17 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.21",
+      "date": "2026-11-30",
+      "title": "Player and team pages cope with a slow league site",
+      "items": [
+        "Player pages show the name, position, team and TPE right away from Blue Line's own data, instead of a blank \"Loading player…\" while the league site answers.",
+        "When the league site is slow, the page says so and counts the seconds; if it doesn't answer within a minute, or can't be reached, you get a clear message and a Try again button.",
+        "Faster loading overall: the league calls now run at the same time instead of one after another, and the comparison data downloads while they're in flight.",
+        "Team pages: the header, key numbers, Future and History tabs no longer wait for the league site at all. The Overview tiles and Players grid show the same slow notice, a one-minute limit and a Try again button."
+      ]
+    },
+    {
       "version": "0.20",
       "date": "2026-11-30",
       "title": "Help labels and faster pages on phones",
