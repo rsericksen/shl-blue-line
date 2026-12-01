@@ -384,7 +384,9 @@ export function renderLineChart(container, points, opts = {}) {
   }
   // Area wash between the line and zero, then the 2px line.
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.x)},${y(p.y)}`).join('');
-  el('path', { d: `${d}L${x(x1)},${y(0)}L${x(x0)},${y(0)}Z`, fill: 'var(--accent-wash)', stroke: 'none' }, f.svg);
+  // Shade down to the axis floor: 0 when the axis includes it, else the bottom of a zoomed-in axis.
+  const floor = y(Math.min(Math.max(0, lo), hi));
+  el('path', { d: `${d}L${x(x1)},${floor}L${x(x0)},${floor}Z`, fill: 'var(--accent-wash)', stroke: 'none' }, f.svg);
   el('path', { d, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, f.svg);
   if (opts.dots ?? points.length <= 40) {
     for (const p of points) el('circle', { cx: x(p.x), cy: y(p.y), r: 3.5, fill: 'var(--accent)', stroke: 'var(--surface)', 'stroke-width': 2 }, f.svg);

@@ -48,13 +48,17 @@ export async function renderRecentTpe(root, { pid, ratePerSeason, daysPerSeason,
   const week = gainOver(series, 7);
   const month = gainOver(series, 30);
   const pace = dailyPace(series);
+  const spanDays = (Date.parse(`${series.at(-1).date}T00:00:00Z`) - Date.parse(`${series[0].date}T00:00:00Z`)) / 86400000;
   const projectedWeek = (ratePerSeason / daysPerSeason) * 7;
   const chart = h('div', { class: 'chart-wrap' });
   root.replaceChildren(
     h('dl', { class: 'facts' },
       fact('Last 7 days', week ? signed(week.gain) : '–', week ? `since ${fmtDate(week.from)}` : 'needs a week of history'),
       fact('Last 30 days', month ? signed(month.gain) : '–', month ? `since ${fmtDate(month.from)}` : 'needs a month of history'),
-      fact('Recent pace', pace == null ? '–' : `${(pace * 7).toFixed(0)} / week`, `since ${fmtDate(series[0].date)}`),
+      // A day or two of earning extrapolated to a week is noise: wait for a week of history.
+      spanDays >= 7 && pace != null
+        ? fact('Recent pace', `${(pace * 7).toFixed(0)} / week`, `since ${fmtDate(series[0].date)}`)
+        : fact('Recent pace', '–', 'needs a week of history'),
       fact('Projection assumes', `${projectedWeek.toFixed(0)} / week`, `${Math.round(ratePerSeason)} per season`)),
     chart,
     h('p', { class: 'small muted' }, `Total TPE recorded once a day since ${started}. The league API only shows current TPE, so history starts when tracking began.`),

@@ -26,8 +26,28 @@ export function careerStatusOf(status, history, currentSeason) {
   return history.some((h) => h.season === currentSeason) ? 'final' : 'retired';
 }
 
+/**
+ * Add index records the portal is missing (call-ups often lack the SHL one) from the search
+ * index, which fills them nightly from the league history files (js/index-links.js).
+ * Added records carry `filled: true` and no startSeason.
+ */
+export async function fillMissingIndexRecords(player) {
+  const have = new Set((player.indexRecords ?? []).map((r) => r.leagueID));
+  if (have.has(LEAGUES.SHL) && have.has(LEAGUES.SMJHL)) return player;
+  try {
+    const res = await fetch('data/search-index.json');
+    if (!res.ok) return player;
+    const row = (await res.json()).players.find((p) => p.pid === player.pid);
+    const add = [[LEAGUES.SHL, row?.shlIndexID], [LEAGUES.SMJHL, row?.smjhlIndexID]]
+      .filter(([league, id]) => id != null && !have.has(league))
+      .map(([leagueID, indexID]) => ({ leagueID, indexID, filled: true }));
+    if (add.length) player.indexRecords = [...(player.indexRecords ?? []), ...add];
+  } catch { /* the portal record alone still works */ }
+  return player;
+}
+
 export async function loadPlayerProjectionInput(pid, rules) {
-  const player = await fetchPortalPlayer(pid);
+  const player = await fillMissingIndexRecords(await fetchPortalPlayer(pid));
   const shlIndexID = indexIdFor(player, LEAGUES.SHL);
 
   const [teams, ratings] = await Promise.all([
@@ -51,7 +71,7 @@ export async function loadPlayerProjectionInput(pid, rules) {
     .sort((a, b) => a.season - b.season);
 
   const firstSeason = Math.min(
-    ...(player.indexRecords || []).map((r) => r.startSeason),
+    ...(player.indexRecords || []).map((r) => r.startSeason).filter((v) => v != null),
     player.draftSeason,
   );
 

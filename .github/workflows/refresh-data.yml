@@ -25,13 +25,16 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - run: node scripts/build-search-index.mjs
       # Daily TPE snapshot: history can't be backfilled, so this runs before anything slower.
       - run: node scripts/build-tpe-snapshot.mjs
       - run: node scripts/build-league-history.mjs --league 0
       - run: node scripts/build-league-history.mjs --league 1
+      # After the history files: it fills index IDs the portal is missing from them.
+      - run: node scripts/build-search-index.mjs
       - run: node scripts/build-team-history.mjs
       - run: node scripts/build-champions.mjs
+      # Homepage snapshot from the files above (no network).
+      - run: node scripts/build-home.mjs
       - if: github.event.schedule == '40 10 15 7 *' || inputs.nhl
         run: node scripts/build-nhl-history.mjs
       - name: Commit if changed

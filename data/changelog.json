@@ -2,6 +2,20 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.14",
+      "date": "2026-11-30",
+      "title": "A real homepage",
+      "items": [
+        "The homepage is now a league dashboard, with player search still at the top.",
+        "League snapshot: live standings by conference and the season's leaders in points, goals, assists, wins and save %, for the SHL or the SMJHL.",
+        "Milestone watch: SHL players about to reach a round career number this season at their current pace, and the milestones already reached this season.",
+        "Reigning Challenge Cup and Four Star Cup champions, quick links to every section, and the latest patch notes.",
+        "Built for phones first. The \"Player search\" menu link is now \"Home\".",
+        "Fix: about 50 SHL call-ups (and many junior players) weren't linked to their player pages from Leaders, the homepage and team pages, and their own pages were missing SHL stats, because the portal hadn't recorded their SHL index ID yet. These are now matched from league history every night.",
+        "Fix: the shaded area of the Recent TPE chart ran past the bottom of the chart, and Recent pace now waits for a week of tracking instead of stretching one day into a weekly rate."
+      ]
+    },
+    {
       "version": "0.13",
       "date": "2026-11-30",
       "title": "Prospect outlook for SMJHL players",

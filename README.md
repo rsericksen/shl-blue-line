@@ -11,9 +11,9 @@ Look up any player to see where their career is heading.
 
 ## What it does
 
-- **Player search** by name or portal ID.
+- **Homepage:** player search by name or portal ID, live standings and season leaders (SHL or SMJHL), a milestone watch and the reigning champions. Built for phones first.
 - **Position and archetype badges:** a playing style (Sniper, Playmaker, Shutdown Defenseman, Workhorse…) from the shape of a player's recent stats.
-- **Outlook tab:** production percentile by SHL year, the chance of a Star or Solid career recomputed each year, and the most similar past SHL careers and NHL careers.
+- **Outlook tab:** production percentile by SHL year, the chance of a Star or Solid career recomputed each year, and the most similar past SHL careers and NHL careers. SMJHL players get a prospect outlook: junior comps matched on stats and TPE growth, their SHL outcomes, and NHL style comps.
 - **Stats tab:** full SHL and SMJHL stat history (regular season and playoffs), championships and medals (Challenge Cups, Four Star Cups, IIHF and World Juniors medals), a league filter, projected production with likely ranges, and milestones with all-time and franchise ranks.
 - **TPE projection tab:** recent daily TPE gains (tracked since Nov 29, 2026), and season-by-season TPE through regression, with conservative / average / optimistic scenarios and a custom earn rate.
 - **Leaders:** top-10 boards and a sortable table for any season or all-time, the whole league or one franchise, SHL or SMJHL, by position; plus top TPE earners from the daily tracking.
@@ -68,6 +68,8 @@ NHL stats API ── yearly ───────► data/nhl-history.json ─�
 | `index.html`, `player.html`, `teams.html`, `team.html`, `leaders.html`, `guide.html`, `whats-new.html` | The pages |
 | `js/projection.js` | TPE projection model (earn rate, regression, scenarios) |
 | `js/comps.js` | Percentiles, career outcomes, nearest-career comps, outcome chances |
+| `js/prospect.js` | SMJHL prospect comps: junior-to-SHL links, debut TPE percentile, NHL style profile |
+| `js/home-model.js`, `js/home.js`, `scripts/build-home.mjs` | Homepage snapshot (leaders, milestone watch, champions in `data/home.json`) and its UI |
 | `js/stat-model.js` | Projected production from similar past seasons |
 | `js/milestones.js` | Career totals, all-time and franchise ranks, next milestones |
 | `js/archetype.js` | Archetype badges |

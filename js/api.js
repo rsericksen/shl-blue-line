@@ -6,8 +6,8 @@ const INDEX = 'https://index.simulationhockey.com/api/v1';
 
 export const LEAGUES = { SHL: 0, SMJHL: 1, IIHF: 2, WJC: 3 };
 
-async function getJSON(url) {
-  const res = await fetch(url);
+async function getJSON(url, { timeoutMs } = {}) {
+  const res = await fetch(url, timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : undefined);
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     throw new Error(`${res.status} from ${url}${body ? `: ${body.slice(0, 120)}` : ''}`);
@@ -35,6 +35,15 @@ export function fetchIndexRatingsHistory(indexID, league = LEAGUES.SHL) {
 /** All teams in a league for the current season, with standings stats. */
 export function fetchTeams(league = LEAGUES.SHL) {
   return getJSON(`${INDEX}/teams?league=${league}`);
+}
+
+/**
+ * Current standings grouped by conference: [{name, teams: [{position, id, name, abbreviation,
+ * gp, wins, losses, OTL, points, goalDiff, ...}]}]. The API truncates names ("Conferenc").
+ */
+export async function fetchConferenceStandings(league = LEAGUES.SHL) {
+  const data = await getJSON(`${INDEX}/standings?league=${league}&display=conference`, { timeoutMs: 12000 });
+  return data.map((c) => ({ ...c, name: c.name.replace(/\bConferenc$/, 'Conference') }));
 }
 
 /** Index ID for a league from a portal record's indexRecords, or null. */

@@ -12,23 +12,64 @@
   <header class="site-header">
     <a class="brand" href="./" aria-label="Blue Line home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="2" y="2" width="28" height="28" rx="7.5" fill="var(--accent)"/><rect x="11.5" y="2" width="4" height="28" fill="#fff"/><path d="M5.5 24 C 10 23, 16 21.5, 20 16.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/><circle cx="22.6" cy="13.6" r="3.4" fill="#fff"/></svg><span>Blue Line</span></a>
     <nav>
-      <a href="./" aria-current="page">Player search</a>
+      <a href="./" aria-current="page">Home</a>
       <a href="teams.html">Teams</a>
       <a href="leaders.html">Leaders</a>
       <a href="guide.html">Guide</a>
       <a href="whats-new.html">What's new</a>
     </nav>
   </header>
-  <main>
-    <h1>Find a player</h1>
-    <p class="muted">Search Simulation Hockey League players by name, or enter a portal player ID.</p>
-
-    <section class="card">
-      <label for="q" class="small muted">Player name or portal ID</label>
-      <input id="q" type="search" autocomplete="off" placeholder="e.g. Jagger Eriksson or 2435" autofocus>
-      <p id="status" class="small muted" aria-live="polite"></p>
-      <ul id="results" class="results"></ul>
+  <main class="home">
+    <section class="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title">Blue Line</h1>
+      <p class="muted">Projections, comps, stats and leaders for the Simulation Hockey League.</p>
+      <div class="card search-card" role="search">
+        <label for="q" class="small muted">Find a player: name or portal ID</label>
+        <input id="q" type="search" autocomplete="off" enterkeyhint="go" placeholder="e.g. Jagger Eriksson or 2435" autofocus>
+        <p id="status" class="small muted" aria-live="polite"></p>
+        <ul id="results" class="results"></ul>
+      </div>
     </section>
+
+    <section class="card snapshot" aria-labelledby="snapshot-title">
+      <div class="card-head">
+        <div>
+          <h2 id="snapshot-title">League snapshot</h2>
+          <p class="small muted" id="season-progress"></p>
+        </div>
+        <div class="segmented" role="group" aria-label="League">
+          <button type="button" data-league="shl" aria-pressed="true">SHL</button>
+          <button type="button" data-league="smjhl" aria-pressed="false">SMJHL</button>
+        </div>
+      </div>
+      <h3>Standings</h3>
+      <div id="standings" class="standings"><p class="small muted">Loading standings…</p></div>
+      <h3>Season leaders</h3>
+      <div id="leaders" class="home-leaders"></div>
+      <p class="small"><a id="leaders-link" href="leaders.html">More leaderboards</a></p>
+    </section>
+
+    <div class="home-grid">
+      <section class="card" aria-labelledby="milestones-title">
+        <h2 id="milestones-title">Milestone watch</h2>
+        <div id="milestones"><p class="small muted">Loading…</p></div>
+      </section>
+      <div class="home-side">
+        <section class="card" aria-labelledby="champs-title">
+          <h2 id="champs-title">Reigning champions</h2>
+          <div id="champions"></div>
+        </section>
+        <nav class="card quick-links" aria-label="Explore">
+          <h2>Explore</h2>
+          <ul>
+            <li><a href="teams.html">Teams</a><span class="small muted">Stats, rosters, future outlook, history</span></li>
+            <li><a href="leaders.html">Leaders</a><span class="small muted">Season and all-time, by league or franchise</span></li>
+            <li><a href="guide.html">Guide</a><span class="small muted">What every number means</span></li>
+            <li><a href="whats-new.html">What's new</a><span class="small muted">Patch notes</span></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
 
     <section class="card latest" id="latest" hidden aria-labelledby="latest-title">
       <div class="card-head">
@@ -37,8 +78,7 @@
       </div>
       <div id="latest-entry"></div>
     </section>
-
-    <p class="small muted intro-links">New here? The <a href="guide.html">Guide</a> explains every number on the player pages.</p>
+    <p class="small muted" id="home-updated"></p>
   </main>
   <script>
     // If the page script never starts (e.g. a module failed to load), say so instead of
@@ -54,5 +94,6 @@
   </script>
   <script type="module" src="js/search.js"></script>
   <script type="module" src="js/latest.js"></script>
+  <script type="module" src="js/home.js"></script>
 </body>
 </html>
