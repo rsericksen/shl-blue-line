@@ -40,3 +40,9 @@ test('every top-level page is published', async () => {
   const pages = readdirSync(new URL('..', import.meta.url)).filter((f) => f.endsWith('.html') && !f.startsWith('_'));
   for (const p of pages) assert.ok(SITE_FILES.includes(p), `${p} is missing from SITE_FILES in scripts/build-site.mjs`);
 });
+
+test('JSON paths can carry their own content version', () => {
+  const js = "get('data/nhl-history.json'); get('config/comps.json'); import('./a.js');";
+  const v = (p) => (p === 'data/nhl-history.json' ? 'h123' : 'sha');
+  assert.equal(stamp(js, '.js', 'sha', v), "get('data/nhl-history.json?v=h123'); get('config/comps.json?v=sha'); import('./a.js?v=sha');");
+});

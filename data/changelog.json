@@ -2,6 +2,16 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.20",
+      "date": "2026-11-30",
+      "title": "Help labels and faster pages on phones",
+      "items": [
+        "Tap the small ? next to a heading or number (projected outcome, season score, comps, projected peak, regression, milestones and more) for a short explanation and a link to the right part of the Guide. Works by tap, click or keyboard.",
+        "Player, team and Leaders pages download about a quarter less data: the history files are stored more compactly, and stats the site doesn't use were dropped.",
+        "Coming back is faster too: data files that haven't changed (like the NHL history, updated once a year) are reused from your browser instead of downloaded again after each daily update."
+      ]
+    },
+    {
       "version": "0.19",
       "date": "2026-11-30",
       "title": "Retired players: best season and team colors",

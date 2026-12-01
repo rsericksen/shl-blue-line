@@ -5,6 +5,7 @@
 // photos or team branding. Run rarely (once per NHL season); requests are paced.
 //   node scripts/build-nhl-history.mjs [--cache]
 import { writeFileSync } from 'node:fs';
+import { toColumns } from '../js/history-format.js';
 import { politeJSON } from './lib/http.mjs';
 
 const API = 'https://api.nhle.com/stats/rest/en';
@@ -74,7 +75,7 @@ for (const report of ['skater/bios', 'goalie/bios']) {
   }
 }
 
-writeFileSync(OUT, JSON.stringify({
+writeFileSync(OUT, JSON.stringify(toColumns({
   generated: new Date().toISOString(),
   source: 'api.nhle.com/stats/rest (regular season)',
   firstSeason: FIRST,
@@ -85,5 +86,5 @@ writeFileSync(OUT, JSON.stringify({
   debut,
   skaters,
   goalies,
-}));
+})));
 console.log(`\nWrote ${skaters.length} skater-seasons, ${goalies.length} goalie-seasons (${FIRST}-${lastYear + 1})`);

@@ -4,10 +4,11 @@
 // the p10-p90 range (target ~80%) and how far the median is off.
 //   node scripts/eval-stat-model.mjs [firstTestSeason=88] [lastTestSeason=90]
 import { readFileSync } from 'node:fs';
+import { fromColumns } from '../js/history-format.js';
 import { prepareLeague } from '../js/comps.js';
 import { buildStatModel, formStat, projectRates } from '../js/stat-model.js';
 
-const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
+const read = (p) => fromColumns(JSON.parse(readFileSync(new URL(p, import.meta.url))));
 const cfg = read('../config/stats.json');
 const hist = read('../data/shl-history.json');
 const careers = prepareLeague(hist, 'shl', read('../config/comps.json'));

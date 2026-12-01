@@ -1,0 +1,176 @@
+{
+  "_notes": [
+    "Help labels (js/help.js): a ? button on headings (h2-h4), key-number labels (dt) and .prospect-tpe lines whose text contains one of `match` (case-insensitive; first match wins).",
+    "Keep wording in line with guide.html and the code. {placeholders} are filled from config/comps.json",
+    "(outcome cutoffs, neighbors, peak weight) so numbers can't drift. `guide` = the Guide section to link."
+  ],
+  "items": [
+    {
+      "key": "outcome",
+      "title": "Projected outcome",
+      "match": [
+        "Projected outcome",
+        "Career outcome"
+      ],
+      "text": "Star, Solid, Average or Depth: how the {neighbors} most similar past SHL careers turned out. A career's label comes from its second-best season score: Star {star}+, Solid {solid}+, Average {average}+, Depth below. Short career = under {shortSeasons} SHL seasons. Finished careers show their actual outcome.",
+      "guide": "#outlook"
+    },
+    {
+      "key": "seasonScore",
+      "title": "Season score",
+      "match": [
+        "Season score by"
+      ],
+      "text": "Each season as a percentile at the player's position (50 = median): the higher of production (points per game; save % for goalies) and overall value (the sim's game rating, points, TPE, ice time and CF% relative to the team). Hover or tap a column for the parts.",
+      "guide": "#outlook"
+    },
+    {
+      "key": "chances",
+      "title": "Chance of outcome",
+      "match": [
+        "Chance of outcome",
+        "Chance of SHL outcome"
+      ],
+      "text": "The share of the {neighbors} most similar finished careers that became Star, or Solid or better, recomputed after each season. Early on these rest on few seasons and move a lot.",
+      "guide": "#outlook"
+    },
+    {
+      "key": "mix",
+      "title": "Outcome mix",
+      "match": [
+        "Outcome mix of",
+        "SHL outcomes of the"
+      ],
+      "text": "How the most similar finished careers actually turned out, as shares. This is what the projected outcome and chances are built from.",
+      "guide": "#outlook"
+    },
+    {
+      "key": "similarity",
+      "title": "Comps and similarity",
+      "match": [
+        "SHL comps",
+        "NHL comps",
+        "Junior comps",
+        "Most similar careers"
+      ],
+      "text": "Past players whose seasons looked most like this player's at the same stage, by percentile profile. The % is similarity out of 100 (above 85 is a close match); the icon is how their career went. Similar profiles, not predictions.",
+      "guide": "#outlook"
+    },
+    {
+      "key": "playsLike",
+      "title": "Plays like",
+      "match": [
+        "plays like",
+        "Best season (S",
+        "NHL style comps"
+      ],
+      "text": "NHL seasons with the closest stat profile (percentiles at the position) to one of this player's seasons: the current one, or a retired player's best season. It describes style, not level.",
+      "guide": "#outlook"
+    },
+    {
+      "key": "peakMatch",
+      "title": "Projected peak in comps",
+      "match": [
+        "Comps also match"
+      ],
+      "text": "For active players, comps also match the projected peak TPE (average pace) against what past careers actually peaked at, as a percentile of their era (weight {peakWeight}). In testing this made the Solid-or-better calls noticeably more accurate.",
+      "guide": "#outlook"
+    },
+    {
+      "key": "debutTpe",
+      "title": "TPE at SHL debut",
+      "match": [
+        "projected at SHL debut"
+      ],
+      "text": "Junior players are matched on their projected TPE when they reach the SHL, as a percentile of SHL rookies from nearby seasons. TPE growth is the best early sign of how a career goes.",
+      "guide": "#prospects"
+    },
+    {
+      "key": "peak",
+      "title": "Projected peak",
+      "match": [
+        "Projected peak",
+        "Peak (reached)"
+      ],
+      "text": "The highest total TPE the projection reaches at the chosen pace, and when. The range runs from the conservative to the optimistic pace. Projections assume the player keeps earning at his recent rate, so they lean optimistic.",
+      "guide": "#projection"
+    },
+    {
+      "key": "regression",
+      "title": "Regression",
+      "match": [
+        "Regression starts"
+      ],
+      "text": "From a set career year, a player loses a share of his TPE each season before new earning is added. The league's schedule here comes from a 2021 announcement and hasn't been confirmed as current.",
+      "guide": "#projection"
+    },
+    {
+      "key": "totalTpe",
+      "title": "Total TPE",
+      "match": [
+        "Total TPE"
+      ],
+      "text": "Every TPE the player has earned: applied (spent on attributes, what the sim uses) plus banked (not spent yet). Junior players can only apply up to the SMJHL cap.",
+      "guide": "#header"
+    },
+    {
+      "key": "recentTpe",
+      "title": "Recent TPE",
+      "match": [
+        "Recent TPE",
+        "Top TPE earners"
+      ],
+      "text": "Total TPE recorded once a day since Nov 29, 2026, so gains over the last week and month can be compared with the pace the projection assumes.",
+      "guide": "#projection"
+    },
+    {
+      "key": "scenarios",
+      "title": "Projection paces",
+      "match": [
+        "TPE projection"
+      ],
+      "text": "Conservative, average and optimistic paces for future earning (all capped at 250 a season), or set your own with Custom. The average pace comes from recent completed seasons, or the career average for newer players.",
+      "guide": "#projection"
+    },
+    {
+      "key": "archetype",
+      "title": "Archetype",
+      "match": [
+        "style based on"
+      ],
+      "text": "The playing style the last three SHL seasons look most like, from the shape of the stats (what stands out against the player's own average), not their level.",
+      "guide": "#header"
+    },
+    {
+      "key": "milestones",
+      "title": "Milestones",
+      "match": [
+        "Milestone watch",
+        "Milestones and ranks",
+        "Next milestone"
+      ],
+      "text": "Round career numbers (points, goals, assists, games; goalies: wins, shutouts, games) in the SHL regular season, with how far away they are and when they're likely at the current pace.",
+      "guide": "#stats"
+    },
+    {
+      "key": "percentile",
+      "title": "Percentiles",
+      "match": [
+        "Player effectiveness",
+        "Team profile"
+      ],
+      "text": "Each number is a percentile against the league that season at the same position (or among teams): 90 means better than about 90% of them. Blue is better, red worse, gray around average; players need a quarter of the season's games.",
+      "guide": "#reading"
+    },
+    {
+      "key": "teamFuture",
+      "title": "Team future",
+      "match": [
+        "Team TPE path",
+        "Roster timeline"
+      ],
+      "text": "Every current player and every junior prospect whose SHL rights the team holds, projected five seasons ahead with regression; team strength = the top 20 projected TPE. Assumes no trades, signings or future draft picks.",
+      "guide": "#teams"
+    }
+  ]
+}

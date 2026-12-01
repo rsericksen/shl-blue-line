@@ -541,3 +541,23 @@ details summary { cursor: pointer; color: var(--text-2); }
 }
 .milestone-more { display: none; }
 @media (max-width: 639px) { .milestone-more { display: inline-flex; } }
+
+/* Help labels (js/help.js) */
+.help-btn {
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: 1px;
+  width: 18px; height: 18px; padding: 0; margin: 0 0 0 2px; border-radius: 50%;
+  border: 1px solid var(--axis); background: var(--surface); color: var(--text-2);
+  font-size: 11px; font-weight: 700; line-height: 1; cursor: pointer; position: relative;
+}
+.help-btn::after { content: ''; position: absolute; inset: -9px; } /* 36px tap area */
+.help-btn:hover, .help-btn[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+.help-pop {
+  position: absolute; z-index: 30; padding: 12px 14px; font-size: 14px; line-height: 1.5;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+.help-pop[hidden] { display: none; }
+.help-pop:focus { outline: none; }
+.help-pop p { margin: 0 0 8px; font-weight: 400; }
+.help-pop .help-title { font-weight: 700; }
+.help-pop a { font-size: 13px; }

@@ -9,6 +9,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { politeJSON } from './lib/http.mjs';
 import { sameName } from '../js/names.js';
+import { fromColumns, toColumns } from '../js/history-format.js';
 
 const INDEX = 'https://index.simulationhockey.com/api/v1';
 const leagueArg = process.argv.indexOf('--league');
@@ -19,18 +20,18 @@ const OUT = new URL(`../data/${FILES[LEAGUE]}`, import.meta.url);
 const FIRST_STATS_SEASON = 1;
 const FIRST_RATINGS_SEASON = 53;
 
-// gr/ogr/dgr: the sim's game ratings (overall, offensive, defensive); cfrel: CF% relative to the
-// team; gf60/ga60: on-ice goals per 60; tk/gv: takeaways/giveaways. Ratings and advanced stats
-// exist from S53 (null before).
+// gr: the sim's overall game rating; cfrel: CF% relative to the team (both S53+, null before).
+// Only fields the site uses are kept: every column costs phone users download time. (The API
+// also has offensive/defensive game ratings, GF60/GA60, takeaways and giveaways.)
 export const SKATER_FIELDS = ['id', 'season', 'pos', 'gp', 'g', 'a', 'pm', 'pim', 'shots', 'hits', 'blocks', 'toi', 'tpe', 'tid',
-  'gr', 'ogr', 'dgr', 'cfrel', 'gf60', 'ga60', 'tk', 'gv'];
+  'gr', 'cfrel'];
 export const GOALIE_FIELDS = ['id', 'season', 'gp', 'min', 'sa', 'ga', 'w', 'tpe', 'so', 'tid', 'gr'];
 
 const full = process.argv.includes('--full');
 const teams = await politeJSON(`${INDEX}/teams?league=0`); // the season number is shared by all leagues
 const currentSeason = teams[0].season;
 
-let prev = !full && existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : null;
+let prev = !full && existsSync(OUT) ? fromColumns(JSON.parse(readFileSync(OUT, 'utf8'))) : null;
 // A file written with older fields can't be extended row by row; rebuild it.
 if (prev && (prev.skaterFields.join() !== SKATER_FIELDS.join() || prev.goalieFields.join() !== GOALIE_FIELDS.join() || !prev.seasonTeams)) {
   console.log('Field layout changed; rebuilding all seasons.');
@@ -72,9 +73,8 @@ for (let season = FIRST_STATS_SEASON; season <= currentSeason; season++) {
       r.id, season, posCode(r.position), r.gamesPlayed, r.goals, r.assists, r.plusMinus, r.pim,
       r.shotsOnGoal, r.hits, r.shotsBlocked, r.timeOnIce, tpe.get(r.id) ?? null, tidOf.get(r.team) ?? null,
       ...(season >= FIRST_RATINGS_SEASON
-        ? [r.gameRating ?? null, r.offensiveGameRating ?? null, r.defensiveGameRating ?? null, r.advancedStats?.CFPctRel ?? null,
-          r.advancedStats?.GF60 ?? null, r.advancedStats?.GA60 ?? null, r.takeaways ?? null, r.giveaways ?? null]
-        : [null, null, null, null, null, null, null, null]),
+        ? [r.gameRating ?? null, r.advancedStats?.CFPctRel ?? null]
+        : [null, null]),
     ]);
   }
   for (const r of gs) {
@@ -132,7 +132,7 @@ if (reused) console.log(`\nSplit ${reused} earlier careers that shared a reused 
 
 skaters.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
 goalies.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-writeFileSync(OUT, JSON.stringify({
+writeFileSync(OUT, JSON.stringify(toColumns({
   generated: new Date().toISOString(),
   currentSeason,
   skaterFields: SKATER_FIELDS,
@@ -143,5 +143,5 @@ writeFileSync(OUT, JSON.stringify({
   seasonTeams, // { season: { tid: abbreviation } }
   skaters,
   goalies,
-}));
+})));
 console.log(`\nWrote ${skaters.length} skater-seasons, ${goalies.length} goalie-seasons through S${currentSeason}`);

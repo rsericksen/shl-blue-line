@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { LEAGUES, fetchAllPortalPlayers, fetchTeams, indexIdFor } from '../js/api.js';
 import { fillIndexIds } from '../js/index-links.js';
+import { fromColumns } from '../js/history-format.js';
 
 const [players, shlTeams, smjhlTeams] = await Promise.all([
   fetchAllPortalPlayers(),
@@ -39,7 +40,7 @@ const rows = players
 // (checked: 1,113 of 1,114 linked players); junior careers up to 2 seasons before the draft.
 const history = (f) => {
   const u = new URL(`../data/${f}`, import.meta.url);
-  return existsSync(u) ? JSON.parse(readFileSync(u)) : null;
+  return existsSync(u) ? fromColumns(JSON.parse(readFileSync(u))) : null;
 };
 const shlHistory = history('shl-history.json');
 const smjhlHistory = history('smjhl-history.json');

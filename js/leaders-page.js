@@ -2,6 +2,7 @@
 // the whole league or one franchise, SHL or SMJHL, by position; plus top TPE earners
 // from the daily snapshots. Filters live in the URL so any view can be shared.
 import { GOALIE_STATS, SKATER_STATS, entries, franchiseList, leaderboard, tpeGains } from './leaders.js';
+import { fromColumns } from './history-format.js';
 
 window.__blueLineStarted = true;
 const $ = (id) => document.getElementById(id);
@@ -47,7 +48,7 @@ function syncUrl() {
 // ---------- data ----------
 const cache = new Map();
 const getJSON = (url) => {
-  if (!cache.has(url)) cache.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`); return r.json(); }));
+  if (!cache.has(url)) cache.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`); return r.json(); }).then(fromColumns));
   return cache.get(url);
 };
 let pidMaps; // league -> Map(indexID -> pid), plus pid -> search row

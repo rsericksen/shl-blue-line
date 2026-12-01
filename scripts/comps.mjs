@@ -2,13 +2,14 @@
 // CLI: node scripts/comps.mjs <portal pid>
 // Prints SHL + NHL comps and outcome probabilities from the local data files.
 import { existsSync, readFileSync } from 'node:fs';
+import { fromColumns } from '../js/history-format.js';
 import { fetchPortalPlayer, indexIdFor } from '../js/api.js';
 import {
   careerStage, nearestCareers, nearestSeasons, outcomeProbabilities, positionGroup,
   prepareLeague, productionPct, projectedLabel,
 } from '../js/comps.js';
 
-const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
+const read = (p) => fromColumns(JSON.parse(readFileSync(new URL(p, import.meta.url))));
 const cfg = read('../config/comps.json');
 const pid = process.argv[2];
 if (!/^\d+$/.test(pid ?? '')) { console.error('usage: node scripts/comps.mjs <portal pid>'); process.exit(1); }

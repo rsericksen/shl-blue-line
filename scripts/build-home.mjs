@@ -2,10 +2,11 @@
 // run it after build-league-history, build-champions and build-search-index.
 //   node scripts/build-home.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fromColumns } from '../js/history-format.js';
 import { milestoneWatch, reigningChampion, seasonLeaders, seasonLength } from '../js/home-model.js';
 
 const root = new URL('..', import.meta.url);
-const read = (p) => JSON.parse(readFileSync(new URL(p, root)));
+const read = (p) => fromColumns(JSON.parse(readFileSync(new URL(p, root))));
 
 const shl = read('data/shl-history.json');
 const smjhl = read('data/smjhl-history.json');

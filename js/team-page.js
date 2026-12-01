@@ -2,6 +2,7 @@
 // (percentile tiles + goal-differential trend), the player effectiveness grid, and
 // franchise history. Season data loads live from the index API; history from data files.
 import { divergingStep, renderLineChart } from './chart.js';
+import { fromColumns } from './history-format.js';
 import { careerTotals } from './milestones.js';
 import { setupTabs } from './tabs.js';
 import { leagueContext, onTeam, projectLeague, teamTotals, tpeHistoryIndex } from './team-outlook.js';
@@ -71,7 +72,7 @@ function loadSeason(season) {
   return seasonCache.get(season);
 }
 let shlHistory; // lazy: franchise leaders
-const loadShlHistory = () => (shlHistory ??= fetch('data/shl-history.json').then((r) => r.json()));
+const loadShlHistory = () => (shlHistory ??= fetch('data/shl-history.json').then((r) => r.json()).then(fromColumns));
 let pidByIndex; // lazy: links to player pages
 let retiredIndexIds = new Set(); // portal status "retired" (announced; may still be playing)
 const loadPidMap = () => (pidByIndex ??= fetch('data/search-index.json').then((r) => r.json())

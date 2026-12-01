@@ -1,6 +1,7 @@
 // "Career outlook" section: production percentiles by SHL season, outcome
 // probabilities, outcome mix, and SHL + NHL comps for one player.
 import { renderPercentileColumns, renderProbabilityLines } from './chart.js';
+import { fromColumns } from './history-format.js';
 import {
   bestSeason, careerStage, nearestCareers, nearestSeasons, outcomePct, outcomeProbabilities, positionGroup,
   prepareLeague, productionPct, projectedLabel,
@@ -15,7 +16,7 @@ let cache;
 /** Shared, cached league data (comp config, SHL/NHL careers, search index). */
 export async function loadData() {
   if (!cache) {
-    const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); });
+    const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); }).then(fromColumns);
     cache = Promise.all([
       get('config/comps.json'), get('data/shl-history.json'), get('data/nhl-history.json'),
       get('data/search-index.json').catch(() => null),
@@ -37,7 +38,7 @@ let jrCache;
 export async function loadProspectData() {
   jrCache ??= Promise.all([loadData(), fetch('data/smjhl-history.json').then((r) => {
     if (!r.ok) throw new Error(`data/smjhl-history.json: HTTP ${r.status}`);
-    return r.json();
+    return r.json().then(fromColumns);
   })]).then(([d, jrData]) => {
     const jr = prepareLeague(jrData, 'smjhl', d.cfg);
     const players = d.search?.players ?? [];
