@@ -73,6 +73,14 @@ function projectedDebut() {
   return row ? { season, tpe: row.tpe } : null;
 }
 
+/** Projected peak TPE (average pace) for matching comps; null for retired players. */
+function projectedPeak() {
+  const { input, earn, careerStatus } = ctx;
+  if (careerStatus === 'retired' || !earn) return null;
+  const peak = projectScenarios(input, earn.rate, projectionRules(), earn.rate).average.peak;
+  return peak ? { tpe: peak.tpe, season: peak.season, reached: peak.kind === 'actual' } : null;
+}
+
 function selected(scenarios) {
   return scenarios[state.scenario] ?? scenarios.average;
 }
@@ -380,7 +388,7 @@ async function main() {
   const ensureOutlook = () => {
     outlookPromise ??= renderOutlook($('outlook'), {
       player, shlIndexID: ctx.shlIndexID, smjhlIndexID: indexIdFor(player, 1),
-      debut: projectedDebut(), retired: ctx.careerStatus === 'retired',
+      debut: projectedDebut(), projectedPeak: projectedPeak(), retired: ctx.careerStatus === 'retired',
     }).then((o) => {
       state.outlook = o;
       render();

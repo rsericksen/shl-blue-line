@@ -70,13 +70,13 @@ test('outcomes use the second-best season and flag short careers', () => {
     league, done, totalGp,
     rows: rows.map((p) => ({ qualified: true, group: 'F', pct: { p } })),
   });
-  assert.equal(classifyOutcome(c([95, 92, 50, 40], true), cfg), 'star');
+  assert.equal(classifyOutcome(c([96, 94, 50, 40], true), cfg), 'star'); // second-best >= 93.5
   assert.equal(classifyOutcome(c([95, 60, 50, 40], true), cfg), 'average');
   assert.equal(classifyOutcome(c([80, 75, 50, 40], true), cfg), 'solid');
   assert.equal(classifyOutcome(c([20, 10, 30, 35], true), cfg), 'depth');
   assert.equal(classifyOutcome(c([99, 99, 99], true), cfg), 'short'); // < 4 SHL seasons
   assert.equal(classifyOutcome(c([80, 75], false), cfg), 'developing');
-  assert.equal(classifyOutcome(c([95, 93], false), cfg), 'star');
+  assert.equal(classifyOutcome(c([96, 95], false), cfg), 'star');
   const veteran = c([80, 75, 70, 72, 71, 74, 73], false);
   veteran.rows.forEach((r, i) => { r.no = i + 1; });
   assert.equal(classifyOutcome(veteran, cfg), 'solid'); // active but established (7 SHL seasons)
@@ -127,4 +127,26 @@ test('projected label thresholds', () => {
   assert.equal(projectedLabel(s(0.1, 0.2, 0.3, 0.4), cfg), 'average');
   assert.equal(projectedLabel(s(0, 0.1, 0.2, 0.7), cfg), 'depth');
   assert.equal(projectedLabel(null, cfg), null);
+});
+
+import { nearestCareers as nearest2, outcomePct } from '../js/comps.js';
+
+test('season score: production, overall value, or the better of the two', () => {
+  const row = { group: 'F', pct: { p: 40, value: 85 } };
+  const mk = (metric) => ({ ...cfg, outcomes: { ...cfg.outcomes, metric } });
+  assert.equal(outcomePct(row, mk('production')), 40);
+  assert.equal(outcomePct(row, mk('value')), 85);
+  assert.equal(outcomePct(row, mk('best')), 85); // a two-way player gets credit
+  assert.equal(outcomePct({ group: 'F', pct: { p: 97, value: 60 } }, mk('best')), 97); // a pure scorer keeps his level
+  assert.equal(outcomePct({ group: 'G', pct: { svpct: 70 } }, mk('best')), 70); // no value: production
+});
+
+test('a projected peak TPE pulls comps with a similar peak closer', () => {
+  const season = (p) => ({ no: 1, season: 80, qualified: true, pct: { p } });
+  const car = (id, p, peakPct) => ({ id, group: 'F', first: 80, done: true, peakPct, rows: [season(p)] });
+  const target = car(1, 60, null);
+  const cands = new Map([[2, car(2, 60, 10)], [3, car(3, 64, 90)]]);
+  const c2 = { ...cfg, features: { ...cfg.features, skater: { p: 1 } }, peakTpe: { weight: 3 } };
+  assert.equal(nearest2(target, 1, cands, c2)[0].career.id, 2); // stats only: exact match
+  assert.equal(nearest2(target, 1, cands, c2, { targetPeakPct: 85 })[0].career.id, 3); // high projected peak
 });

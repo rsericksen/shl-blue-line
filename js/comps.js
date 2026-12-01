@@ -2,8 +2,9 @@
 // outcome probabilities. Pure functions over the compact history datasets
 // (data/shl-history.json, data/nhl-history.json). Settings: config/comps.json.
 
-const SKATER_STATS = ['g', 'a', 'p', 'shots', 'hits', 'blocks', 'pim', 'toi', 'pm'];
-const GOALIE_STATS = ['svpct', 'gaa', 'wpg', 'gpShare'];
+// gr = the sim's overall game rating; cfrel = CF% relative to the team (SHL, S53+ only).
+const SKATER_STATS = ['g', 'a', 'p', 'shots', 'hits', 'blocks', 'pim', 'toi', 'pm', 'gr', 'cfrel'];
+const GOALIE_STATS = ['svpct', 'gaa', 'wpg', 'gpShare', 'gr'];
 
 export function positionGroup(pos) {
   if (!pos) return 'F';
@@ -41,6 +42,7 @@ export function prepareLeague(dataset, league, cfg) {
       g: r.g / r.gp, a: r.a / r.gp, p: (r.g + r.a) / r.gp, shots: r.shots / r.gp,
       hits: r.hits == null ? null : r.hits / r.gp, blocks: r.blocks == null ? null : r.blocks / r.gp,
       pim: r.pim / r.gp, toi: r.toi / r.gp / 60, pm: r.pm / r.gp,
+      gr: r.gr ?? null, cfrel: r.cfrel ?? null,
     };
   }
   for (const r of goalies) {
@@ -49,6 +51,7 @@ export function prepareLeague(dataset, league, cfg) {
       gaa: r.min > 0 ? (r.ga * 60) / r.min : null,
       wpg: r.w / r.gp,
       gpShare: r.gp / maxGp.get(r.season),
+      gr: r.gr ?? null,
     };
   }
 
@@ -75,6 +78,20 @@ export function prepareLeague(dataset, league, cfg) {
       const ranks = percentileRanks(have.map((r) => r.tpe));
       have.forEach((r, i) => { r.pct.tpe = ranks[i]; });
     }
+    // Overall value: a weighted blend of percentiles (whatever the season tracked), ranked
+    // again within the cell so it is a percentile too (Star still means about the top 10%).
+    const kind = rows[0].group === 'G' ? 'goalie' : 'skater';
+    const vw = cfg.value?.[league]?.[kind] ?? cfg.value?.[kind]; // per-league weights override
+    if (vw) {
+      const blend = rows.map((r) => {
+        let num = 0, den = 0;
+        for (const [f, w] of Object.entries(vw)) if (r.pct[f] != null) { num += w * r.pct[f]; den += w; }
+        return den ? num / den : null;
+      });
+      const have = rows.filter((_, i) => blend[i] != null);
+      const ranks = percentileRanks(blend.filter((b) => b != null));
+      have.forEach((r, i) => { r.pct.value = ranks[i]; });
+    }
   }
 
   // Careers
@@ -99,7 +116,31 @@ export function prepareLeague(dataset, league, cfg) {
     c.peakTpe = tp.length ? Math.max(...tp) : null;
     c.outcome = classifyOutcome(c, cfg);
   }
+  if (league === 'shl') {
+    const scale = peakTpeScale(careers, cfg, lastSeason);
+    for (const c of careers.values()) c.peakPct = c.done && c.peakTpe != null ? scale(c.peakTpe, c.first) : null;
+    careers.peakTpePct = scale;
+  }
   return careers;
+}
+
+/**
+ * Peak TPE -> percentile among completed careers that debuted within cfg.peakTpe.window
+ * seasons (TPE levels drift over time), centered no later than currentSeason - maturedAfter.
+ * Used to match a player's projected peak to comps.
+ */
+export function peakTpeScale(careers, cfg, currentSeason) {
+  const win = cfg.peakTpe?.window ?? 5;
+  const matured = currentSeason - (cfg.peakTpe?.maturedAfter ?? 12);
+  const done = [...careers.values()].filter((c) => c.done && c.peakTpe != null && c.first != null && c.first > (cfg.shlCompsFromSeason ?? 53));
+  return (tpe, season) => {
+    if (tpe == null) return null;
+    // Recent debuts that are already finished are mostly short careers (low peaks), so the era
+    // window never centers later than seasons whose careers have had time to play out.
+    const center = Math.min(season, matured);
+    const pool = done.filter((c) => Math.abs(c.first - center) <= win).map((c) => c.peakTpe);
+    return pool.length ? percentileRanks([...pool, tpe]).at(-1) : null;
+  };
 }
 
 /** Production percentile of one season: points/GP for skaters, save % for goalies. */
@@ -107,10 +148,20 @@ export function productionPct(row) {
   return row.group === 'G' ? row.pct.svpct ?? null : row.pct.p ?? null;
 }
 
-/** Outcome category from second-best qualified production season and career length. */
+/** The season score outcomes are built from (cfg.outcomes.metric): 'production', 'value', or 'best' of the two. */
+export function outcomePct(row, cfg) {
+  const prod = productionPct(row);
+  const value = row.pct.value ?? prod;
+  if (cfg.outcomes.metric === 'value') return value;
+  // 'best': either track counts, so a pure scorer keeps his level and a two-way player gets credit.
+  if (cfg.outcomes.metric === 'best') return prod == null ? value : Math.max(prod, value ?? prod);
+  return prod;
+}
+
+/** Outcome category from second-best qualified season score (outcomePct) and career length. */
 export function classifyOutcome(career, cfg) {
   const t = cfg.outcomes.productionThresholds;
-  const prods = career.rows.filter((r) => r.qualified).map(productionPct).filter((v) => v != null).sort((a, b) => b - a);
+  const prods = career.rows.filter((r) => r.qualified).map((r) => outcomePct(r, cfg)).filter((v) => v != null).sort((a, b) => b - a);
   const score = prods.length >= 2 ? prods[1] : prods[0] ?? 0;
   const level = score >= t.star ? 'star' : score >= t.solid ? 'solid' : score >= t.average ? 'average' : 'depth';
   career.outcomeScore = score;
@@ -176,18 +227,25 @@ export const similarity = (gap) => Math.max(0, 100 - gap);
 
 /**
  * Nearest careers to `target` over its first k seasons.
- * opts: {completedOnly, withTpe, excludeId, limit, minDebut}
+ * opts: {completedOnly, withTpe, excludeId, limit, minDebut, targetPeakPct}
+ * targetPeakPct (the target's projected peak TPE as a percentile, see peakTpeScale) adds a
+ * peak-TPE term with weight cfg.peakTpe.weight against candidates with a known peak.
  */
 export function nearestCareers(target, k, candidates, cfg, opts = {}) {
   const t = trajectory(target, k);
   const weights = featureWeights(target.group, cfg, opts.withTpe);
+  const pw = opts.targetPeakPct != null ? cfg.peakTpe?.weight ?? 0 : 0;
   const out = [];
   for (const c of candidates.values()) {
     if (c.id === opts.excludeId || c.group !== target.group || c.first == null) continue;
     if (opts.completedOnly && !c.done) continue;
     if (opts.minDebut != null && c.first < opts.minDebut) continue;
-    const gap = trajectoryGap(t, trajectory(c, k), weights, cfg);
-    if (gap != null) out.push({ career: c, gap, similarity: similarity(gap) });
+    const parts = trajectoryParts(t, trajectory(c, k), weights, cfg);
+    if (!parts) continue;
+    let { num, den } = parts;
+    if (pw && c.peakPct != null) { num += pw * (opts.targetPeakPct - c.peakPct) ** 2; den += pw; }
+    const gap = Math.sqrt(num / den);
+    out.push({ career: c, gap, similarity: similarity(gap) });
   }
   out.sort((a, b) => a.gap - b.gap);
   return opts.limit ? out.slice(0, opts.limit) : out;

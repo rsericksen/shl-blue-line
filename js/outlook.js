@@ -2,7 +2,7 @@
 // probabilities, outcome mix, and SHL + NHL comps for one player.
 import { renderPercentileColumns, renderProbabilityLines } from './chart.js';
 import {
-  careerStage, nearestCareers, nearestSeasons, outcomeProbabilities, positionGroup,
+  careerStage, nearestCareers, nearestSeasons, outcomePct, outcomeProbabilities, positionGroup,
   prepareLeague, productionPct, projectedLabel,
 } from './comps.js';
 import { attachShlResults, linkJuniorToShl, prospectComps, prospectProbabilities, styleProfile } from './prospect.js';
@@ -79,7 +79,7 @@ function compList(items, labels) {
   )));
 }
 
-export async function renderOutlook(root, { player, shlIndexID, smjhlIndexID = null, debut = null, retired = false }) {
+export async function renderOutlook(root, { player, shlIndexID, smjhlIndexID = null, debut = null, retired = false, projectedPeak = null }) {
   root.replaceChildren(h('p', { class: 'muted' }, 'Loading comps…'));
   let d;
   try {
@@ -101,8 +101,13 @@ export async function renderOutlook(root, { player, shlIndexID, smjhlIndexID = n
   }
 
   const group = positionGroup(player.position);
-  const prodName = group === 'G' ? 'Save % percentile' : 'Points/GP percentile';
-  const shlOpts = { excludeId: target.id, withTpe: true, minDebut: cfg.shlCompsFromSeason };
+  const prodName = 'Season score';
+  const prodShort = group === 'G' ? 'save %' : 'points/GP';
+  // Active players: comps also match the projected peak TPE (average projection). Finished
+  // careers skip it, so the chances below show how the career looked at the time.
+  const finishedCareer = target.done;
+  const peakPct = !finishedCareer && projectedPeak?.tpe != null ? shl.peakTpePct?.(projectedPeak.tpe, target.first) ?? null : null;
+  const shlOpts = { excludeId: target.id, withTpe: true, minDebut: cfg.shlCompsFromSeason, targetPeakPct: peakPct };
   const probs = outcomeProbabilities(target, k, shl, cfg, shlOpts);
   const latest = probs.at(-1);
   const label = projectedLabel(latest.shares, cfg);
@@ -126,6 +131,13 @@ export async function renderOutlook(root, { player, shlIndexID, smjhlIndexID = n
       ? `${k} SHL years · chances below show how the career looked at each stage`
       : `SHL year ${k} · from the ${latest.n} most similar completed SHL careers (S${cfg.shlCompsFromSeason}+) at the same stage`),
   );
+  const ord = (n) => { const v = Math.round(n); const sf = ['th', 'st', 'nd', 'rd'], m = v % 100; return `${v}${sf[(m - 20) % 10] || sf[m] || sf[0]}`; };
+  const peakNote = peakPct != null
+    ? h('p', { class: 'prospect-tpe' }, projectedPeak.reached ? 'Comps also match the peak TPE: ' : 'Comps also match the projected peak: ',
+      h('strong', {}, `${Math.round(projectedPeak.tpe).toLocaleString('en-US')} TPE`),
+      projectedPeak.reached ? ` (reached S${projectedPeak.season}), ` : ' (average pace), ',
+      h('strong', {}, `${ord(Math.min(99, peakPct))} percentile`), ' of completed careers from the same era.')
+    : null;
 
   // Production columns
   const byNo = new Map(target.rows.map((r) => [r.no, r]));
@@ -133,16 +145,21 @@ export async function renderOutlook(root, { player, shlIndexID, smjhlIndexID = n
   for (let j = 1; j <= k; j++) {
     const r = byNo.get(j);
     const inProgress = r && r.season === shlData.currentSeason;
-    const value = r && r.qualified ? productionPct(r) : null;
+    const value = r && r.qualified ? outcomePct(r, cfg) : null;
     const rows = [];
     if (r) {
-      if (value != null) rows.push([String(r0(value)), prodName]);
+      if (value != null) rows.push([String(r0(value)), 'season score']);
+      // What the score is made of (percentiles vs the position that season).
+      const parts = group === 'G'
+        ? [['svpct', 'save %'], ['gr', 'game rating'], ['tpe', 'TPE'], ['gpShare', 'workload']]
+        : [['p', 'points/GP'], ['gr', 'game rating'], ['toi', 'ice time'], ['cfrel', 'CF% rel'], ['tpe', 'TPE']];
+      for (const [f, lbl] of parts) if (r.pct[f] != null) rows.push([String(r0(r.pct[f])), `${lbl} pct`]);
+      if (r.pct.value != null) rows.push([String(r0(r.pct.value)), 'overall value pct']);
       if (group === 'G') {
-        if (r.raw.svpct != null) rows.push([r.raw.svpct.toFixed(3), 'save %']);
+        if (r.raw.svpct != null) rows.push([r.raw.svpct.toFixed(3), `save %, ${r.gp} GP${inProgress ? ', in progress' : ''}`]);
       } else {
         rows.push([`${r.g}G ${r.a}A`, `${r.gp} GP${inProgress ? ', in progress' : ''}`]);
       }
-      if (r.pct.tpe != null) rows.push([String(r0(r.pct.tpe)), 'TPE percentile']);
     } else {
       rows.push(['–', 'no SHL games']);
     }
@@ -191,17 +208,19 @@ export async function renderOutlook(root, { player, shlIndexID, smjhlIndexID = n
   const footnote = h('p', { class: 'small muted' },
     `Method: each season is turned into percentiles within its league, season and position group (${group === 'G' ? 'goalies' : group === 'D' ? 'defense' : 'forwards'}), `
     + `among players with at least ${r0(cfg.minGpShare * 100)}% of the season's max games. Similarity = 100 minus the weighted RMS percentile gap `
-    + `over SHL years 1–${k} (latest year counts double; SHL comps also use TPE percentile). Probabilities = outcome shares among the ${cfg.neighbors} nearest completed SHL careers. `
-    + `Outcomes use each career's second-best ${group === 'G' ? 'save %' : 'points/GP'} percentile: Star ≥ ${t.star}, Solid ≥ ${t.solid}, Average ≥ ${t.average}, Depth below; `
+    + `over SHL years 1–${k} (latest year counts double; SHL comps also use TPE percentile${peakPct != null ? ` and projected peak TPE (weight ${cfg.peakTpe.weight})` : ''}). Probabilities = outcome shares among the ${cfg.neighbors} nearest completed SHL careers. `
+    + `Season score = the higher of the ${prodShort} percentile and an overall value percentile (${group === 'G' ? 'save %, game rating, TPE and workload' : 'game rating, points/GP, TPE, ice time and CF% relative to the team'}, weighted, then ranked again). `
+    + `Outcomes use each career's second-best season score: Star ≥ ${t.star}, Solid ≥ ${t.solid}, Average ≥ ${t.average}, Depth below (cutoffs set so each label keeps its historical share); `
     + `Short career = under ${cfg.outcomes.shortCareer.shlSeasons} SHL seasons or ${cfg.outcomes.shortCareer.nhlGames} NHL games. `
     + `NHL comps: regular seasons ${cfg.nhlCompsFromSeason}-${String(cfg.nhlCompsFromSeason + 1).slice(2)} to ${d.nhlData.lastSeason}-${String(d.nhlData.lastSeason + 1).slice(2)}, matched by career year. `
     + `These are the most similar statistical profiles, not a forecast.`);
 
   root.replaceChildren(
     head,
+    peakNote,
     h('div', { class: 'grid-2' },
       h('div', {}, h('h3', {}, `${prodName} by SHL year`), colWrap,
-        h('p', { class: 'small muted' }, 'Faded column = season in progress. 50 = league median for the position.')),
+        h('p', { class: 'small muted' }, `Higher of ${prodShort} and overall value (hover a column for the parts). Faded = season in progress. 50 = league median for the position.`)),
       h('div', {}, h('h3', {}, 'Chance of outcome, recomputed each year'), lineWrap),
     ),
     h('div', { style: { marginTop: '16px' } },

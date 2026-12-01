@@ -2,6 +2,18 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.15",
+      "date": "2026-11-30",
+      "title": "Smarter career outcomes",
+      "items": [
+        "Star, Solid, Average and Depth no longer look at points alone. Each season now scores the higher of production and an overall value score: the sim's game rating, points, TPE, ice time and possession (CF% relative to the team). Two-way and shutdown players get credit; pure scorers keep theirs.",
+        "Projected outcomes now also match your projected peak TPE against what similar past players actually peaked at. In testing, this made the Solid-or-better calls noticeably more accurate.",
+        "The Outlook chart shows each season's score; hover a column for the parts (game rating, ice time, CF% rel, TPE and more).",
+        "Label cutoffs moved up slightly (Star 93.5, Solid 73, Average 43) so each label is as common as before, just better earned. NHL comps now count ice time and plus/minus, so players like Jaccob Slavin rate as Stars.",
+        "Junior players' prospect comps use the new labels too."
+      ]
+    },
+    {
       "version": "0.14",
       "date": "2026-11-30",
       "title": "A real homepage",

@@ -48,9 +48,9 @@
       "developing": "Developing"
     },
     "productionThresholds": {
-      "star": 90,
-      "solid": 70,
-      "average": 40
+      "star": 93.5,
+      "solid": 73,
+      "average": 43
     },
     "shortCareer": {
       "shlSeasons": 4,
@@ -59,7 +59,13 @@
     "establishedAfterSeasons": {
       "shl": 7,
       "nhl": 5
-    }
+    },
+    "metric": "best",
+    "_metricNotes": [
+      "metric 'best' (2026-11-30): each season scores the higher of its production percentile and its overall value percentile",
+      "(see `value`). Thresholds were raised from 90/70/40 so label shares stay as they were among completed SHL careers (S54+ debuts, 4+ seasons):",
+      "about 24% Star, 27% Solid, 25% Average. Two-way players now get credit; pure scorers keep their level."
+    ]
   },
   "projectedLabel": {
     "starShare": 0.4,
@@ -83,5 +89,50 @@
     "debutWindow": 5,
     "debutMinPool": 150,
     "showPlaysLike": 5
+  },
+  "value": {
+    "_notes": [
+      "Season value = weighted mean of percentiles within season and position group, re-ranked as a percentile.",
+      "gr = sim game rating (overall), p = points/GP, tpe = applied TPE, toi = ice time per game, cfrel = CF% relative to team.",
+      "Missing stats (NHL, pre-S53 SHL) drop out and the rest are reweighted.",
+      "NHL has no game rating, TPE or Corsi in our data: points, ice time and plus/minus (skaters)."
+    ],
+    "skater": {
+      "gr": 0.3,
+      "p": 0.25,
+      "tpe": 0.2,
+      "toi": 0.15,
+      "cfrel": 0.1
+    },
+    "goalie": {
+      "svpct": 0.4,
+      "gr": 0.3,
+      "tpe": 0.15,
+      "gpShare": 0.15
+    },
+    "nhl": {
+      "skater": {
+        "p": 0.4,
+        "toi": 0.35,
+        "pm": 0.25
+      },
+      "goalie": {
+        "svpct": 0.6,
+        "gpShare": 0.4
+      }
+    }
+  },
+  "peakTpe": {
+    "_notes": [
+      "Projected peak TPE (average projection) matched against comps' actual peak, as a percentile among completed careers",
+      "that debuted within `window` seasons of the player (centered no later than maturedAfter seasons ago: finished careers from",
+      "recent debuts are mostly short ones with low peaks). Back-test (S62-S82 debuts, 4+ seasons, a crude keep-earning projection),",
+      "Solid-or-better calls after SHL year 2: old labels 72% right (Brier 0.177); new labels 74% (0.171); + peak TPE weight 3: 79% (0.147).",
+      "Calibrated: predicted 47% Star -> 46% actual; 87% Solid+ -> 88%. Projections run optimistic (a third of SHL year 1-2 players",
+      "project to a top-10% peak vs 12% historically); the back-test used the same keep-earning assumption."
+    ],
+    "weight": 3,
+    "window": 5,
+    "maturedAfter": 12
   }
 }

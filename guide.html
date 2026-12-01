@@ -66,9 +66,14 @@
     <p>Who does this career look like, and where is it likely to end up?</p>
     <dl>
       <dt>Projected outcome</dt>
-      <dd>The likely career result (Star, Solid, Average or Depth), based on the 30 past SHL careers that looked most similar at the same stage. Finished careers show their actual outcome instead. SMJHL players get a <a href="#prospects">prospect outlook</a>.</dd>
-      <dt>Production by SHL year</dt>
-      <dd>Each SHL season as a percentile among players at the same position: points per game for skaters, save percentage for goalies. 50 is the league median. A faded column is the season in progress.</dd>
+      <dd>The likely career result (Star, Solid, Average or Depth), based on the 30 past SHL careers that looked most similar at the same stage. For active players the match also uses their <strong>projected peak TPE</strong> (average pace, from the TPE projection tab) against what past careers actually peaked at, as a percentile of their era. In a test on careers that started S62–S82, this lifted correct Solid-or-better calls after two SHL seasons from 74% to 79%, and the chances held up: players given about 47% Star chances became Stars 46% of the time. Finished careers show their actual outcome instead. SMJHL players get a <a href="#prospects">prospect outlook</a>.</dd>
+      <dt>Season score by SHL year</dt>
+      <dd>Each SHL season as a percentile among players at the same position (50 is the league median): the <strong>higher</strong> of two scores, so either kind of player gets credit.
+        <ul>
+          <li><strong>Production:</strong> points per game for skaters, save percentage for goalies.</li>
+          <li><strong>Overall value:</strong> a blend of the sim's own game rating (30%), points per game (25%), TPE (20%), ice time (15%) and CF% relative to the player's team (10%), ranked again so it's a percentile too. Goalies: save % (40%), game rating (30%), TPE (15%) and share of starts (15%).</li>
+        </ul>
+        A shutdown defenseman with modest points but big minutes, strong possession and a high game rating scores well; a pure scorer keeps his production score. Hover a column to see the parts. A faded column is the season in progress. Seasons before S53 have no game rating, TPE or Corsi, so they use what exists.</dd>
       <dt>Chance of outcome</dt>
       <dd>The chance of a Star career and of a Solid-or-better career, recomputed after each season. Early on these lean on few seasons and move a lot.</dd>
       <dt>Outcome mix</dt>
@@ -144,17 +149,18 @@
       <dd>How close two players' percentile profiles are, out of 100. Above 85% is a close match.</dd>
     </dl>
     <table class="outcomes">
-      <caption>Career outcomes, based on a player's second-best season (points per game for skaters, save percentage for goalies)</caption>
+      <caption>Career outcomes, based on a player's second-best season score (the higher of production and overall value)</caption>
       <thead><tr><th scope="col">Outcome</th><th scope="col">Means</th></tr></thead>
       <tbody>
-        <tr><td><i class="icon" style="background:var(--o-star);color:var(--o-star-ink)">★</i> Star</td><td>Second-best season at or above the 90th percentile</td></tr>
-        <tr><td><i class="icon" style="background:var(--o-solid);color:var(--o-solid-ink)">●</i> Solid</td><td>70th to 90th percentile</td></tr>
-        <tr><td><i class="icon" style="background:var(--o-average);color:var(--o-average-ink)">◐</i> Average</td><td>40th to 70th percentile</td></tr>
-        <tr><td><i class="icon" style="background:var(--o-depth);color:var(--o-depth-ink)">○</i> Depth</td><td>Below the 40th percentile</td></tr>
+        <tr><td><i class="icon" style="background:var(--o-star);color:var(--o-star-ink)">★</i> Star</td><td>Second-best season score at or above 93.5</td></tr>
+        <tr><td><i class="icon" style="background:var(--o-solid);color:var(--o-solid-ink)">●</i> Solid</td><td>73 to 93.5</td></tr>
+        <tr><td><i class="icon" style="background:var(--o-average);color:var(--o-average-ink)">◐</i> Average</td><td>43 to 73</td></tr>
+        <tr><td><i class="icon" style="background:var(--o-depth);color:var(--o-depth-ink)">○</i> Depth</td><td>Below 43</td></tr>
         <tr><td><i class="icon" style="background:var(--o-short);color:var(--o-short-ink)">×</i> Short career</td><td>Fewer than 4 SHL seasons (or under 200 NHL games for NHL comps)</td></tr>
         <tr><td><i class="icon" style="background:var(--o-developing);color:var(--o-developing-ink)">↗</i> Developing</td><td>Still active and not yet established</td></tr>
       </tbody>
     </table>
+    <p class="small muted">Taking the higher of two scores would hand out more top labels, so the cutoffs sit a little higher than plain percentiles (93.5 rather than 90 for Star). That keeps each label's share where it was: among finished SHL careers of four or more seasons, about a quarter each are Star, Solid, Average and Depth. NHL comps use points per game, ice time and plus/minus for value (the NHL data has no game rating or Corsi).</p>
 
     <h2 id="data">Where the data comes from</h2>
     <ul>

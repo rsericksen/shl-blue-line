@@ -19,8 +19,12 @@ const OUT = new URL(`../data/${FILES[LEAGUE]}`, import.meta.url);
 const FIRST_STATS_SEASON = 1;
 const FIRST_RATINGS_SEASON = 53;
 
-export const SKATER_FIELDS = ['id', 'season', 'pos', 'gp', 'g', 'a', 'pm', 'pim', 'shots', 'hits', 'blocks', 'toi', 'tpe', 'tid'];
-export const GOALIE_FIELDS = ['id', 'season', 'gp', 'min', 'sa', 'ga', 'w', 'tpe', 'so', 'tid'];
+// gr/ogr/dgr: the sim's game ratings (overall, offensive, defensive); cfrel: CF% relative to the
+// team; gf60/ga60: on-ice goals per 60; tk/gv: takeaways/giveaways. Ratings and advanced stats
+// exist from S53 (null before).
+export const SKATER_FIELDS = ['id', 'season', 'pos', 'gp', 'g', 'a', 'pm', 'pim', 'shots', 'hits', 'blocks', 'toi', 'tpe', 'tid',
+  'gr', 'ogr', 'dgr', 'cfrel', 'gf60', 'ga60', 'tk', 'gv'];
+export const GOALIE_FIELDS = ['id', 'season', 'gp', 'min', 'sa', 'ga', 'w', 'tpe', 'so', 'tid', 'gr'];
 
 const full = process.argv.includes('--full');
 const teams = await politeJSON(`${INDEX}/teams?league=0`); // the season number is shared by all leagues
@@ -67,6 +71,10 @@ for (let season = FIRST_STATS_SEASON; season <= currentSeason; season++) {
     skaters.push([
       r.id, season, posCode(r.position), r.gamesPlayed, r.goals, r.assists, r.plusMinus, r.pim,
       r.shotsOnGoal, r.hits, r.shotsBlocked, r.timeOnIce, tpe.get(r.id) ?? null, tidOf.get(r.team) ?? null,
+      ...(season >= FIRST_RATINGS_SEASON
+        ? [r.gameRating ?? null, r.offensiveGameRating ?? null, r.defensiveGameRating ?? null, r.advancedStats?.CFPctRel ?? null,
+          r.advancedStats?.GF60 ?? null, r.advancedStats?.GA60 ?? null, r.takeaways ?? null, r.giveaways ?? null]
+        : [null, null, null, null, null, null, null, null]),
     ]);
   }
   for (const r of gs) {
@@ -75,7 +83,7 @@ for (let season = FIRST_STATS_SEASON; season <= currentSeason; season++) {
     if (!(r.id in names) || season >= (lastSeen.get(r.id) ?? 0)) { names[r.id] = r.name; lastSeen.set(r.id, season); }
     goalies.push([
       r.id, season, r.gamesPlayed, r.minutes, r.shotsAgainst, r.goalsAgainst, r.wins, tpe.get(r.id) ?? null,
-      r.shutouts ?? 0, tidOf.get(r.team) ?? null,
+      r.shutouts ?? 0, tidOf.get(r.team) ?? null, season >= FIRST_RATINGS_SEASON ? r.gameRating ?? null : null,
     ]);
   }
   // Seasons run oldest to newest, so each franchise ends with its latest name.
