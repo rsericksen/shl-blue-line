@@ -171,6 +171,15 @@ button {
 }
 .results li a:hover { background: var(--accent-wash); }
 .results .meta { color: var(--text-2); font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.results li a { align-items: baseline; min-height: 44px; box-sizing: border-box; }
+.results li a:focus-visible { background: var(--accent-wash); outline-offset: -2px; }
+.results .name { min-width: 0; }
+.results .tag { font-size: 12px; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
+.results .results-heading { font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; padding: 4px 8px; }
+@media (max-width: 480px) {
+  .results li a { flex-direction: column; gap: 2px; }
+  .results .meta { white-space: normal; }
+}
 
 /* Player header */
 .facts {

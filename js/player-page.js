@@ -7,6 +7,7 @@ import { loadData, outcomeIcon, renderOutlook } from './outlook.js';
 import { loadPlayerProjectionInput } from './player-data.js';
 import { projectScenarios } from './projection.js';
 import { createCardTab } from './card-tab.js';
+import { rememberPlayer } from './recent-players.js';
 import { renderRecentTpe } from './recent-tpe.js';
 import { createStatsTab } from './stats-tab.js';
 import { setupTabs } from './tabs.js';
@@ -363,6 +364,10 @@ async function main() {
 
   const { player, team } = ctx;
   document.title = `${player.name} · Blue Line`;
+  rememberPlayer({
+    pid: player.pid, name: player.name, pos: player.position, league: player.currentLeague ?? null,
+    team: team?.abbreviation ?? null, status: player.status, tpe: player.totalTPE,
+  });
   $('name').textContent = player.name;
   const where = ctx.careerStatus === 'retired'
     ? 'Retired'

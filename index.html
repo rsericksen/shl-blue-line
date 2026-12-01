@@ -25,7 +25,8 @@
       <p class="muted">Projections, comps, stats and leaders for the Simulation Hockey League.</p>
       <div class="card search-card" role="search">
         <label for="q" class="small muted">Find a player: name or portal ID</label>
-        <input id="q" type="search" autocomplete="off" enterkeyhint="go" placeholder="e.g. Jagger Eriksson or 2435" autofocus>
+        <input id="q" type="search" autocomplete="off" enterkeyhint="go" placeholder="e.g. Jagger Eriksson or 2435" aria-describedby="status search-help" autofocus>
+        <p id="search-help" class="sr-only">Typos are fine. Use the down arrow to move through results and Enter to open.</p>
         <p id="status" class="small muted" aria-live="polite"></p>
         <ul id="results" class="results"></ul>
       </div>

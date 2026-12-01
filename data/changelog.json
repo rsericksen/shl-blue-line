@@ -2,6 +2,17 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.18",
+      "date": "2026-11-30",
+      "title": "Better player search",
+      "items": [
+        "Search forgives typos: \"jager eriksen\" finds Jagger Eriksson. Partial names, any word order, accents and missing spaces work too.",
+        "Recently viewed players appear under the empty search box (saved in your browser only).",
+        "Use the arrow keys to move through results, Enter to open, Escape to clear.",
+        "Results show the position, team and TPE, tag retired players, and mark players in their final season."
+      ]
+    },
+    {
       "version": "0.17",
       "date": "2026-11-30",
       "title": "Homepage layout and phone fixes",
