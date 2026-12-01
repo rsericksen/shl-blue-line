@@ -4,6 +4,7 @@ import { recentProfile } from './archetype.js';
 import { CUP_NAMES, LEAGUE_NAMES, MEDALS, groupHonors, groupLabel } from './awards.js';
 import { DEFAULT_SECTIONS, FORMATS, SECTIONS } from './card-layout.js';
 import { drawCard } from './card-draw.js';
+import { careerTeams, pickCardTeam } from './card-teams.js';
 import { loadPlayerHonors } from './honors.js';
 import { careerTotals, nextMilestone, rankFor } from './milestones.js';
 import { loadData } from './outlook.js';
@@ -32,6 +33,14 @@ export async function gatherCardData(page) {
     fetch('config/stats.json').then((r) => r.json()),
   ]);
   const cur = input.currentSeason;
+  // Retired players pick which of their teams colors the card (active players: current team).
+  const retiredEarly = careerStatus === 'retired';
+  const shlIdEarly = (player.indexRecords ?? []).find((r) => r.leagueID === 0)?.indexID ?? null;
+  const careerEarly = shlIdEarly != null ? d.shl.get(shlIdEarly) : null;
+  const teamChoices = retiredEarly && careerEarly
+    ? careerTeams(careerEarly.rows.map((r) => ({ season: r.season, tid: r.tid, gp: r.gp })),
+      await fetch('data/team-history.json').then((r) => r.json()).catch(() => ({ fields: [], rows: [], franchises: {} })))
+    : [];
   const goalie = /goal/i.test(player.position);
   const shlId = (player.indexRecords ?? []).find((r) => r.leagueID === 0)?.indexID ?? null;
   const career = shlId != null ? d.shl.get(shlId) : null;
@@ -97,6 +106,8 @@ export async function gatherCardData(page) {
   return {
     name: player.name,
     meta: [player.position, team?.name ?? (player.currentLeague || ''), retired ? 'Retired' : `S${cur}`].filter(Boolean).join(' · '),
+    position: player.position,
+    teamChoices,
     teamColors: team?.colors ?? null,
     badges,
     keys,
@@ -109,7 +120,7 @@ export async function gatherCardData(page) {
       peak: peak ? { season: peak.season, tpe: peak.tpe } : null,
     },
     tiles,
-    comps: { stage: c?.stage ?? 0, unit: c?.unit ?? 'SHL', titles: c?.compTitles ?? ['SHL', 'NHL'], shl: c?.shlComps ?? [], nhl: c?.nhlComps ?? [], playsLike: c?.playsLike?.[0] ?? null },
+    comps: { stage: c?.stage ?? 0, unit: c?.unit ?? 'SHL', titles: c?.compTitles ?? ['SHL', 'NHL'], shl: c?.shlComps ?? [], nhl: c?.nhlComps ?? [], playsLike: c?.playsLike?.[0] ?? null, playsLikeLabel: c?.playsLikeLabel ?? 'This season plays like' },
     honors: groups.map((g) => ({ label: groupLabel(g), kind: g.kind, league: g.league, medal: MEDALS[g.place] })),
     honorsNote: groups.length ? `${Object.values(CUP_NAMES).join(' (SHL), ')} (SMJHL); ${LEAGUE_NAMES[2]} and WJC medals` : '',
     career: { items: careerItems, note: careerNote },
@@ -130,6 +141,8 @@ export async function createCardTab(root, getPage) {
   const sizeSeg = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Card size' });
   const themeSeg = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Card theme' });
   const sectionBox = h('div', { class: 'section-picks', role: 'group', 'aria-label': 'Sections' });
+  const teamSelect = h('select', { id: 'card-team' });
+  const teamCtl = h('div', { class: 'wide-ctl', hidden: '' }, h('label', { class: 'ctl-label', for: 'card-team' }, 'Team colors from'), teamSelect);
   const download = h('button', { type: 'button', class: 'primary' }, 'Download PNG');
   const copyImg = h('button', { type: 'button' }, 'Copy image');
   const copyLink = h('button', { type: 'button' }, 'Copy link');
@@ -146,6 +159,7 @@ export async function createCardTab(root, getPage) {
       h('div', { class: 'card-controls' },
         h('div', {}, h('span', { class: 'ctl-label' }, 'Size'), sizeSeg),
         h('div', {}, h('span', { class: 'ctl-label' }, 'Theme'), themeSeg),
+        teamCtl,
         h('div', { class: 'wide-ctl' }, h('span', { class: 'ctl-label' }, 'Sections'), sectionBox),
         h('div', { class: 'card-actions' }, share, download, copyImg, copyLink)),
       status,
@@ -217,17 +231,40 @@ export async function createCardTab(root, getPage) {
     }
   });
   copyLink.addEventListener('click', async () => {
-    const url = location.href.replace(/#.*$/, '');
+    // A retired player's team choice is part of the card: link straight to it.
+    const url = location.href.replace(/#.*$/, '') + (data?.teamChoices?.length && cardTeamParam() ? '#card' : '');
     try { await navigator.clipboard.writeText(url); status.textContent = 'Link to this player copied.'; } catch { status.textContent = url; }
+  });
+
+  // Retired players: which team colors the card. The choice lives in the URL (?cardTeam=),
+  // so a copied link reproduces the card; active players ignore it.
+  const cardTeamParam = () => new URLSearchParams(location.search).get('cardTeam');
+  function applyTeam() {
+    const choices = data?.teamChoices ?? [];
+    teamCtl.hidden = !choices.length;
+    if (!choices.length) return;
+    const t = pickCardTeam(choices, cardTeamParam());
+    data.teamColors = t.colors;
+    data.meta = [data.position, t.name, 'Retired'].filter(Boolean).join(' · ');
+    teamSelect.replaceChildren(...choices.map((c) => h('option', { value: String(c.tid), ...(c.tid === t.tid ? { selected: '' } : {}) },
+      c.colors ? c.label : `${c.label} · no colors on file`)));
+  }
+  teamSelect.addEventListener('change', () => {
+    const u = new URL(location.href);
+    u.searchParams.set('cardTeam', teamSelect.value);
+    history.replaceState(null, '', u);
+    prefs.theme = 'team'; save();
+    applyTeam(); renderControls(); redraw();
   });
 
   renderControls();
   status.textContent = 'Building the card…';
   try {
     data = await gatherCardData(getPage());
+    applyTeam();
     redraw();
   } catch (err) {
     status.textContent = `Couldn't build the card (${err.message}).`;
   }
-  return { refresh: async () => { data = await gatherCardData(getPage()); redraw(); }, redraw };
+  return { refresh: async () => { data = await gatherCardData(getPage()); applyTeam(); redraw(); }, redraw };
 }

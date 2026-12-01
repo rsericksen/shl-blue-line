@@ -2,6 +2,17 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.19",
+      "date": "2026-11-30",
+      "title": "Retired players: best season and team colors",
+      "items": [
+        "For retired players, \"plays like\" now matches their best season (highest season score) instead of their last one, and the Outlook says which season it used.",
+        "Career comps for finished careers count every season the same, instead of doubling a final (often declining) season.",
+        "Share cards for retired players: pick any SHL team they played for to color the card, labelled with the team name and seasons (e.g. \"Portland Admirals (S60–S62)\"). Copy link keeps the choice, so a shared link shows the same card.",
+        "Active players' cards keep their current team's colors."
+      ]
+    },
+    {
       "version": "0.18",
       "date": "2026-11-30",
       "title": "Better player search",

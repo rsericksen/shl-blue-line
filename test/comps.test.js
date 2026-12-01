@@ -150,3 +150,12 @@ test('a projected peak TPE pulls comps with a similar peak closer', () => {
   assert.equal(nearest2(target, 1, cands, c2)[0].career.id, 2); // stats only: exact match
   assert.equal(nearest2(target, 1, cands, c2, { targetPeakPct: 85 })[0].career.id, 3); // high projected peak
 });
+
+import { bestSeason } from '../js/comps.js';
+
+test('best season = highest season score, ties to more games, unqualified skipped', () => {
+  const mk = (season, p, gp, qualified = true) => ({ season, gp, qualified, group: 'F', pct: { p, value: p } });
+  const career = { rows: [mk(80, 70, 66), mk(81, 92, 66), mk(82, 92, 70), mk(83, 99, 5, false), mk(84, 40, 66)] };
+  assert.equal(bestSeason(career, cfg).season, 82);
+  assert.equal(bestSeason({ rows: [mk(80, 50, 5, false)] }, cfg), null);
+});

@@ -2,7 +2,7 @@
 // probabilities, outcome mix, and SHL + NHL comps for one player.
 import { renderPercentileColumns, renderProbabilityLines } from './chart.js';
 import {
-  careerStage, nearestCareers, nearestSeasons, outcomePct, outcomeProbabilities, positionGroup,
+  bestSeason, careerStage, nearestCareers, nearestSeasons, outcomePct, outcomeProbabilities, positionGroup,
   prepareLeague, productionPct, projectedLabel,
 } from './comps.js';
 import { attachShlResults, linkJuniorToShl, prospectComps, prospectProbabilities, styleProfile } from './prospect.js';
@@ -111,10 +111,16 @@ export async function renderOutlook(root, { player, shlIndexID, smjhlIndexID = n
   const probs = outcomeProbabilities(target, k, shl, cfg, shlOpts);
   const latest = probs.at(-1);
   const label = projectedLabel(latest.shares, cfg);
-  const shlComps = nearestCareers(target, k, shl, cfg, { ...shlOpts, limit: cfg.showComps });
-  const nhlComps = nearestCareers(target, k, nhl, cfg, { minDebut: cfg.nhlCompsFromSeason, limit: cfg.showComps });
-  const latestRow = target.rows.filter((r) => r.qualified).at(-1);
+  // A finished career is matched with every season counting the same (its last season is
+  // usually a decline year), and "plays like" uses its best season instead of its last.
+  const compCfg = finishedCareer ? { ...cfg, latestSeasonWeight: 1 } : cfg;
+  const shlComps = nearestCareers(target, k, shl, compCfg, { ...shlOpts, limit: cfg.showComps });
+  const nhlComps = nearestCareers(target, k, nhl, compCfg, { minDebut: cfg.nhlCompsFromSeason, limit: cfg.showComps });
+  const latestRow = finishedCareer ? bestSeason(target, cfg) : target.rows.filter((r) => r.qualified).at(-1);
   const playsLike = nearestSeasons(latestRow, nhl, cfg, 3);
+  const playsLikeTitle = finishedCareer
+    ? `Best season (S${latestRow.season}, season score ${r0(outcomePct(latestRow, cfg))}) plays like`
+    : `S${latestRow.season}${latestRow.season === shlData.currentSeason ? ' so far' : ''} plays like`;
 
   // Header
   // A finished career has an actual outcome; the chances show how it looked along the way.
@@ -208,7 +214,7 @@ export async function renderOutlook(root, { player, shlIndexID, smjhlIndexID = n
   const footnote = h('p', { class: 'small muted' },
     `Method: each season is turned into percentiles within its league, season and position group (${group === 'G' ? 'goalies' : group === 'D' ? 'defense' : 'forwards'}), `
     + `among players with at least ${r0(cfg.minGpShare * 100)}% of the season's max games. Similarity = 100 minus the weighted RMS percentile gap `
-    + `over SHL years 1–${k} (latest year counts double; SHL comps also use TPE percentile${peakPct != null ? ` and projected peak TPE (weight ${cfg.peakTpe.weight})` : ''}). Probabilities = outcome shares among the ${cfg.neighbors} nearest completed SHL careers. `
+    + `over SHL years 1–${k} (${finishedCareer ? 'every year counts the same for a finished career' : 'latest year counts double'}; SHL comps also use TPE percentile${peakPct != null ? ` and projected peak TPE (weight ${cfg.peakTpe.weight})` : ''}). Probabilities = outcome shares among the ${cfg.neighbors} nearest completed SHL careers. `
     + `Season score = the higher of the ${prodShort} percentile and an overall value percentile (${group === 'G' ? 'save %, game rating, TPE and workload' : 'game rating, points/GP, TPE, ice time and CF% relative to the team'}, weighted, then ranked again). `
     + `Outcomes use each career's second-best season score: Star ≥ ${t.star}, Solid ≥ ${t.solid}, Average ≥ ${t.average}, Depth below (cutoffs set so each label keeps its historical share); `
     + `Short career = under ${cfg.outcomes.shortCareer.shlSeasons} SHL seasons or ${cfg.outcomes.shortCareer.nhlGames} NHL games. `
@@ -228,7 +234,7 @@ export async function renderOutlook(root, { player, shlIndexID, smjhlIndexID = n
     h('div', { class: 'comps' },
       h('div', {}, h('h3', {}, 'SHL comps'), h('p', { class: 'small muted' }, `Closest first ${k} SHL years since S${cfg.shlCompsFromSeason}`), compList(shlItems, L)),
       h('div', {}, h('h3', {}, 'NHL comps'), h('p', { class: 'small muted' }, `Closest first ${k} NHL seasons, debuts ${cfg.nhlCompsFromSeason}+`), compList(nhlItems, L),
-        h('h3', { style: { marginTop: '16px' } }, `S${latestRow.season}${latestRow.season === shlData.currentSeason ? ' so far' : ''} plays like`), compList(likeItems, L)),
+        h('h3', { style: { marginTop: '16px' } }, playsLikeTitle), compList(likeItems, L)),
     ),
     footnote,
   );
@@ -249,6 +255,7 @@ export async function renderOutlook(root, { player, shlIndexID, smjhlIndexID = n
     shlComps: shlItems.slice(0, 3).map((x) => ({ name: x.name, similarity: x.similarity, outcome: x.outcome, detail: x.detail })),
     nhlComps: nhlItems.slice(0, 3).map((x) => ({ name: x.name, similarity: x.similarity, outcome: x.outcome, detail: x.detail })),
     playsLike: likeItems.slice(0, 1).map((x) => ({ name: x.name, similarity: x.similarity, detail: x.detail })),
+    playsLikeLabel: finishedCareer ? `Best season (S${latestRow.season}) plays like` : 'This season plays like',
     shares: latest.shares,
   };
   return { draw, summary, labels: L, card };

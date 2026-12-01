@@ -158,6 +158,21 @@ export function outcomePct(row, cfg) {
   return prod;
 }
 
+/**
+ * A career's best qualified season by season score (outcomePct); ties go to more games.
+ * Used for finished careers, whose last season is often a decline year.
+ */
+export function bestSeason(career, cfg) {
+  let best = null, bestScore = -1;
+  for (const r of career.rows) {
+    if (!r.qualified) continue;
+    const v = outcomePct(r, cfg);
+    if (v == null) continue;
+    if (v > bestScore || (v === bestScore && r.gp > best.gp)) { best = r; bestScore = v; }
+  }
+  return best;
+}
+
 /** Outcome category from second-best qualified season score (outcomePct) and career length. */
 export function classifyOutcome(career, cfg) {
   const t = cfg.outcomes.productionThresholds;

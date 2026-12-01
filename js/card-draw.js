@@ -235,7 +235,7 @@ function drawComps(ctx, r, d, t) {
     });
   });
   if (d.comps.playsLike) {
-    text(ctx, `This season plays like ${d.comps.playsLike.name} (${d.comps.playsLike.detail}) · ${Math.round(d.comps.playsLike.similarity)}%`,
+    text(ctx, `${d.comps.playsLikeLabel ?? 'This season plays like'} ${d.comps.playsLike.name} (${d.comps.playsLike.detail}) · ${Math.round(d.comps.playsLike.similarity)}%`,
       a.x, a.y + a.h - 4, { size: 13, color: t.muted, max: a.w });
   }
 }
