@@ -104,17 +104,32 @@ function renderMilestones() {
   const M = home?.shl?.milestones;
   const box = $('milestones');
   if (!M) { box.replaceChildren(h('p', { class: 'small muted' }, 'Unavailable.')); return; }
+  // Phones show 5 per list (CSS); a button reveals the rest.
+  const list = (items) => {
+    const ul = h('ul', { class: 'milestone-list' }, items);
+    if (items.length <= 5) return ul;
+    const more = h('button', { type: 'button', class: 'link-button milestone-more', 'aria-expanded': 'false' }, `Show all ${items.length}`);
+    more.addEventListener('click', () => {
+      const open = ul.classList.toggle('all');
+      more.setAttribute('aria-expanded', String(open));
+      more.textContent = open ? 'Show fewer' : `Show all ${items.length}`;
+    });
+    return h('div', {}, ul, more);
+  };
   const item = (m, text) => h('li', {}, h('span', { class: 'who' }, playerLink(m.name, m.pid), h('span', { class: 'small muted' }, ` ${m.team}`)), h('span', { class: 'what' }, text));
   box.replaceChildren(
-    h('h3', {}, 'Coming up'),
-    M.upcoming.length
-      ? h('ul', { class: 'milestone-list' }, M.upcoming.map((m) => item(m,
-        `${fmt(m.more)} ${m.more === 1 ? m.label.replace(/s$/, '') : m.label} from ${fmt(m.mark)} ${m.label} · ~${m.games} game${m.games === 1 ? '' : 's'}`)))
-      : h('p', { class: 'small muted' }, 'Nobody is on pace for a milestone this season.'),
-    h('h3', {}, `Reached in S${home.shl.season}`),
-    M.reached.length
-      ? h('ul', { class: 'milestone-list' }, M.reached.map((m) => item(m, `${fmt(m.mark)} career ${m.label} (${fmt(m.total)} now)`)))
-      : h('p', { class: 'small muted' }, 'None yet this season.'),
+    h('div', { class: 'milestone-cols' },
+      h('div', {},
+        h('h3', {}, 'Coming up'),
+        M.upcoming.length
+          ? list(M.upcoming.map((m) => item(m,
+            `${fmt(m.more)} ${m.more === 1 ? m.label.replace(/s$/, '') : m.label} from ${fmt(m.mark)} ${m.label} · ~${m.games} game${m.games === 1 ? '' : 's'}`)))
+          : h('p', { class: 'small muted' }, 'Nobody is on pace for a milestone this season.')),
+      h('div', {},
+        h('h3', {}, `Reached in S${home.shl.season}`),
+        M.reached.length
+          ? list(M.reached.map((m) => item(m, `${fmt(m.mark)} career ${m.label} (${fmt(m.total)} now)`)))
+          : h('p', { class: 'small muted' }, 'None yet this season.'))),
     h('p', { class: 'small muted' }, `SHL regular-season careers through ${new Date(home.generated).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} (updated daily, so a milestone may already have happened). "Coming up" = reachable this season at the current pace; games are an estimate.`),
   );
 }
@@ -125,7 +140,7 @@ function renderChampions() {
     const c = home?.[k]?.champion;
     if (!c) return null;
     const team = k === 'shl' && c.tid != null ? h('a', { href: `team.html?team=${c.tid}` }, c.name) : c.name;
-    return h('div', { class: 'champ' },
+    return h('div', { class: `champ card ${k}` },
       h('span', { class: `badge trophy${k === 'shl' ? '' : ' junior'}` }, `${cup} · S${c.season}`),
       h('p', {}, h('strong', {}, team), c.runnerUpName ? h('span', { class: 'small muted' }, ` beat ${c.runnerUpName} in the final`) : null));
   }).filter(Boolean);

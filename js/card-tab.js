@@ -133,6 +133,12 @@ export async function createCardTab(root, getPage) {
   const download = h('button', { type: 'button', class: 'primary' }, 'Download PNG');
   const copyImg = h('button', { type: 'button' }, 'Copy image');
   const copyLink = h('button', { type: 'button' }, 'Copy link');
+  // Phones: share the image straight to Discord, X, Messages... (Web Share with files).
+  const canShareFiles = (() => {
+    try { return !!navigator.canShare?.({ files: [new File([''], 'card.png', { type: 'image/png' })] }); } catch { return false; }
+  })();
+  const share = canShareFiles ? h('button', { type: 'button', class: 'primary' }, 'Share') : null;
+  if (share) download.classList.remove('primary'); // one main action
   root.replaceChildren(
     h('section', { class: 'card' },
       h('h2', {}, 'Share card'),
@@ -141,7 +147,7 @@ export async function createCardTab(root, getPage) {
         h('div', {}, h('span', { class: 'ctl-label' }, 'Size'), sizeSeg),
         h('div', {}, h('span', { class: 'ctl-label' }, 'Theme'), themeSeg),
         h('div', { class: 'wide-ctl' }, h('span', { class: 'ctl-label' }, 'Sections'), sectionBox),
-        h('div', { class: 'card-actions' }, download, copyImg, copyLink)),
+        h('div', { class: 'card-actions' }, share, download, copyImg, copyLink)),
       status,
       h('div', { class: 'card-preview-wrap' }, canvas)),
   );
@@ -172,9 +178,11 @@ export async function createCardTab(root, getPage) {
     }), h('span', { class: 'small muted' }, `Up to ${max} for this size.`));
   }
 
+  let ready = null; // PNG of the current preview, made ahead so Share runs inside the tap
   function redraw() {
     if (!data) return;
     const L = drawCard(canvas, data, { format: prefs.format, theme: prefs.theme, sections: sections() });
+    if (share) ready = toBlob().catch(() => null);
     canvas.style.aspectRatio = `${L.w} / ${L.h}`;
     status.textContent = `${FORMATS[prefs.format].label} · ${sections().length} section${sections().length === 1 ? '' : 's'}`;
   }
@@ -197,6 +205,15 @@ export async function createCardTab(root, getPage) {
       status.textContent = 'Image copied. Paste it into Discord, the forum or X.';
     } catch {
       status.textContent = "This browser won't copy images; use Download PNG instead.";
+    }
+  });
+  share?.addEventListener('click', async () => {
+    try {
+      const blob = (await ready) ?? (await toBlob());
+      await navigator.share({ files: [new File([blob], fileName(), { type: 'image/png' })], title: data?.name ?? 'Blue Line card' });
+      status.textContent = 'Shared.';
+    } catch (err) {
+      if (err?.name !== 'AbortError') status.textContent = "Couldn't share from this browser; use Download PNG instead.";
     }
   });
   copyLink.addEventListener('click', async () => {

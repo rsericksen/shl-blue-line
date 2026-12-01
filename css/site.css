@@ -126,6 +126,9 @@ main { max-width: 960px; margin: 0 auto; padding: 16px 16px 48px; }
 .site-header .brand .logo { height: 26px; width: 26px; flex: none; }
 .site-header nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .site-header nav a { color: var(--text-2); text-decoration: none; font-size: 14px; }
+/* Bigger tap areas without changing the look: padding pulled back with negative margins. */
+.site-header nav a { display: inline-block; padding: 12px 4px; margin: -12px -4px; }
+.site-header .brand { padding: 9px 0; margin: -9px 0; }
 .site-header nav a:hover, .site-header nav a[aria-current="page"] { color: var(--text); }
 .site-header nav a[aria-current="page"] { font-weight: 600; }
 
@@ -235,10 +238,58 @@ tr.is-peak td:first-child::after { content: " · peak"; color: var(--text-2); fo
 .prose dt { font-weight: 600; margin-top: 14px; }
 .prose dd { margin: 4px 0 0; color: var(--text); }
 .prose ul { padding-left: 20px; }
+/* Guide navigation (js/guide-nav.js): a sticky "On this page" bar on phones, a sticky side
+   list with the current section highlighted on wide screens. */
+.skip-link { position: absolute; left: 8px; top: -60px; z-index: 20; padding: 8px 12px; background: var(--accent); color: #fff; border-radius: 6px; }
+.skip-link:focus { top: 8px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+.prose > .guide-layout { max-width: none; }
+.guide-body > * { max-width: 760px; }
+.guide .guide-body h2, .guide .guide-body h3 { scroll-margin-top: 72px; }
 .toc {
-  display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 16px 0 8px; padding: 12px 16px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px;
+  position: sticky; top: 0; z-index: 5; margin: 16px -16px 8px;
+  background: var(--page); border-bottom: 1px solid var(--border); font-size: 14px;
 }
+.toc summary {
+  display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px;
+  cursor: pointer; list-style: none; font-weight: 600;
+}
+.toc summary::-webkit-details-marker { display: none; }
+.toc summary::after { content: '▾'; margin-left: auto; color: var(--text-2); transition: transform 0.15s; }
+.toc[open] summary::after { transform: rotate(180deg); }
+.toc .toc-current { color: var(--text-2); font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc .toc-current:not(:empty)::before { content: '· '; }
+.toc nav { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; }
+.toc ol { list-style: none; margin: 0; padding: 0 16px 12px; }
+.toc ol ol { padding: 0 0 0 14px; font-size: 13px; }
+.toc a { display: block; padding: 8px 0; color: var(--text-2); text-decoration: none; }
+.toc a:hover { color: var(--text); }
+.toc a[aria-current] { color: var(--accent); font-weight: 600; }
+@media (min-width: 1000px) {
+  .guide-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .guide .guide-body h2, .guide .guide-body h3 { scroll-margin-top: 16px; }
+  .toc.is-side { top: 16px; margin: 32px 0 0; background: none; border: 0; }
+  .toc.is-side summary { display: none; }
+  .toc.is-side nav { max-height: calc(100vh - 32px); }
+  .toc.is-side ol { padding: 0; }
+  .toc.is-side ol ol { padding-left: 12px; }
+  .toc.is-side a { padding: 5px 0 5px 12px; border-left: 2px solid var(--grid); }
+  .toc.is-side a[aria-current] { border-left-color: var(--accent); }
+}
+.anchor-copy {
+  border: 0; background: none; padding: 6px 8px; margin: -6px -2px; min-height: 0; color: var(--text-2);
+  font-size: 0.8em; font-weight: 400; opacity: 0; transition: opacity 0.15s; vertical-align: 1px;
+}
+.guide-body h2:hover .anchor-copy, .guide-body h3:hover .anchor-copy, .anchor-copy:focus-visible, .anchor-copy.done { opacity: 1; }
+.anchor-copy.done { color: var(--accent); font-size: 13px; }
+@media (hover: none) { .anchor-copy { opacity: 0.6; } }
+.to-top {
+  position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 10;
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); text-decoration: none; font-size: 14px;
+}
+.to-top[hidden] { display: none; }
 .outcomes { margin-top: 16px; }
 .outcomes caption { caption-side: top; text-align: left; color: var(--text-2); font-size: 13px; padding-bottom: 6px; }
 .outcomes th, .outcomes td { white-space: normal; text-align: left; }
@@ -311,7 +362,7 @@ select {
 .scale .bar { display: flex; gap: 2px; }
 .scale .bar i { width: 22px; height: 10px; border-radius: 2px; display: block; }
 .heatmap { border-collapse: separate; border-spacing: 2px; width: auto; }
-.heatmap th { font-size: 12px; white-space: nowrap; padding: 4px 6px; text-align: center; cursor: pointer; user-select: none; }
+.heatmap th { font-size: 12px; white-space: nowrap; padding: 10px 6px; text-align: center; cursor: pointer; user-select: none; }
 .heatmap th[aria-sort] { color: var(--text); }
 .heatmap th:first-child, .heatmap td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); z-index: 1; }
 .heatmap td { padding: 0; border: 0; text-align: center; font-variant-numeric: tabular-nums; }
@@ -332,6 +383,8 @@ select {
 .leaders { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
 .leaders ol { margin: 4px 0 0; padding-left: 22px; font-size: 14px; }
 .leaders li { padding: 2px 0; }
+.leaders li a { display: inline-block; padding: 8px 0; margin: -6px 0; }
+.card-head > a.small { padding: 12px 0; margin: -12px 0; }
 .leaders li span { float: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 #history-table td:nth-child(2), #history-table th:nth-child(2) { text-align: left; }
 #history-table td:last-child, #history-table th:last-child { text-align: left; }
@@ -350,7 +403,7 @@ button.badge[aria-expanded="true"]::after { content: " ▴"; }
 .trophy-list li { padding: 3px 0; }
 tr.clickable { cursor: pointer; }
 .heatmap.future td.cell { min-width: 58px; padding: 0 4px; }
-.heatmap .mark { font-size: 10px; font-weight: 700; margin-left: 2px; }
+.heatmap .mark { font-size: 12px; font-weight: 700; margin-left: 2px; }
 .heatmap th.group-row { text-align: left; padding: 14px 0 4px; font-size: 13px; color: var(--text-2); cursor: default; position: static; background: none; }
 tr.clickable:hover td { background: var(--accent-wash); }
 tr.is-selected td { font-weight: 600; }
@@ -392,7 +445,7 @@ button.primary { background: var(--accent); color: #fff; border-color: transpare
 @media (max-width: 560px) { .card-controls { grid-template-columns: 1fr; } }
 
 /* Career outlook */
-.prospect-tpe { margin: 8px 0 4px; color: var(--text-2); }
+.prospect-tpe { margin: 8px 0 4px; color: var(--text-2); font-size: 15px; }
 .prospect-tpe strong { color: var(--text-1); font-variant-numeric: tabular-nums; }
 .outlook-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 4px; }
 .outcome-pill {
@@ -451,21 +504,31 @@ details summary { cursor: pointer; color: var(--text-2); }
 .leader-board li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--grid); }
 .leader-board .who, .milestone-list .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leader-board .val { font-variant-numeric: tabular-nums; font-weight: 600; }
+.leader-board .who a, .milestone-list .who a, .standings-table th a { display: inline-block; padding: 8px 0; margin: -8px 0; }
 .milestone-list li { padding: 8px 0; border-bottom: 1px solid var(--grid); display: grid; gap: 2px; }
 .milestone-list .what { font-size: 14px; color: var(--text-2); }
-.home-grid { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
-.home-grid > * { min-width: 0; }
-.champ p { margin: 6px 0 12px; }
-.quick-links ul { list-style: none; margin: 0; padding: 0; }
-.quick-links li { display: grid; padding: 8px 0; border-bottom: 1px solid var(--grid); }
-.quick-links li:last-child { border-bottom: 0; }
-.quick-links a { font-weight: 600; padding: 4px 0; }
+.champs-row { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
+.champs-row > * { min-width: 0; }
+.champ { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 16px; }
+.champ p { margin: 0; }
+.milestone-cols { display: grid; grid-template-columns: 1fr; gap: 0 24px; }
+.milestone-cols > * { min-width: 0; }
+.milestone-cols h3:first-child { margin-top: 4px; }
 @media (min-width: 640px) {
   .standings { grid-template-columns: 1fr 1fr; }
+  .milestone-cols { grid-template-columns: 1fr 1fr; }
 }
 @media (min-width: 760px) {
-  .home-grid { grid-template-columns: 3fr 2fr; }
+  .champs-row { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 420px) {
   .standings-table .team-name { display: none; }
 }
+/* Phones: shorter homepage lists (the full ones are a tap away). */
+@media (max-width: 639px) {
+  .leader-board li:nth-child(n+4) { display: none; }
+  .milestone-list:not(.all) li:nth-child(n+6) { display: none; }
+  .heatmap td.who { max-width: 140px; }
+}
+.milestone-more { display: none; }
+@media (max-width: 639px) { .milestone-more { display: inline-flex; } }

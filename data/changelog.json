@@ -2,6 +2,29 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.17",
+      "date": "2026-11-30",
+      "title": "Homepage layout and phone fixes",
+      "items": [
+        "Homepage: the reigning champions now sit in a strip under the search box, Milestone watch shows \"Coming up\" and \"Reached\" side by side, and the Explore box is gone (the menu already has those links).",
+        "On phones the homepage is shorter: top 3 in each leader board and 5 milestones per list, with \"Show all\" for the rest.",
+        "Bigger tap targets on phones for the menu, standings, leader and milestone names, franchise leaders, sortable table headers and the Guide's link buttons.",
+        "Card tab: a Share button on phones that support it sends the card image straight to Discord, X or a message.",
+        "Team effectiveness grid: a narrower name column on phones so more stats fit, and easier-to-read markers on the Future tab."
+      ]
+    },
+    {
+      "version": "0.16",
+      "date": "2026-11-30",
+      "title": "Easier Guide navigation",
+      "items": [
+        "On wide screens the Guide's table of contents stays in a side column as you scroll and highlights the section you're reading.",
+        "On phones, an \"On this page\" bar stays at the top showing the current section; tap it to jump anywhere.",
+        "A back-to-top button appears once you scroll down, and every heading has a # button that copies a link straight to that section.",
+        "Keyboard and screen-reader friendly: a skip link, the current section announced in the list, and Escape closes the phone menu."
+      ]
+    },
+    {
       "version": "0.15",
       "date": "2026-11-30",
       "title": "Smarter career outcomes",

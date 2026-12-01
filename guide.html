@@ -8,7 +8,8 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="css/site.css">
 </head>
-<body>
+<body id="top">
+  <a class="skip-link" href="#content">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="./" aria-label="Blue Line home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="2" y="2" width="28" height="28" rx="7.5" fill="var(--accent)"/><rect x="11.5" y="2" width="4" height="28" fill="#fff"/><path d="M5.5 24 C 10 23, 16 21.5, 20 16.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/><circle cx="22.6" cy="13.6" r="3.4" fill="#fff"/></svg><span>Blue Line</span></a>
     <nav>
@@ -19,179 +20,190 @@
       <a href="whats-new.html">What's new</a>
     </nav>
   </header>
-  <main class="prose">
+  <main class="prose guide" id="content">
     <h1>Guide</h1>
     <p class="lead">Blue Line is a fan-made set of tools for the Simulation Hockey League (SHL). Look up any player to see where their career is heading: how their TPE will grow and regress, how they stack up against past players, what their stats might look like in future seasons, and where they rank in league and franchise history.</p>
 
-    <nav class="toc" aria-label="On this page">
-      <a href="#finding">Finding a player</a>
-      <a href="#header">Top of the player page</a>
-      <a href="#home">Homepage</a>
-      <a href="#outlook">Outlook tab</a>
-      <a href="#stats">Stats tab</a>
-      <a href="#projection">TPE projection tab</a>
-      <a href="#card">Card tab</a>
-      <a href="#teams">Team pages</a>
-      <a href="#leaders">Leaders</a>
-      <a href="#reading">Reading the numbers</a>
-      <a href="#data">Where the data comes from</a>
-      <a href="#limits">Known limits</a>
-      <a href="#faq">FAQ</a>
-    </nav>
+    <div class="guide-layout">
+      <details class="toc" id="toc" open>
+        <summary><span class="toc-label">On this page</span><span class="toc-current"></span></summary>
+        <nav aria-label="On this page">
+        <ol>
+          <li><a href="#home">Homepage</a></li>
+          <li><a href="#finding">Finding a player</a></li>
+          <li><a href="#header">Top of the player page</a></li>
+          <li><a href="#outlook">Outlook tab</a><ol><li><a href="#prospects">Prospects (SMJHL)</a></li></ol></li>
+          <li><a href="#stats">Stats tab</a></li>
+          <li><a href="#projection">TPE projection tab</a></li>
+          <li><a href="#card">Card tab</a></li>
+          <li><a href="#teams">Team pages</a></li>
+          <li><a href="#leaders">Leaders</a></li>
+          <li><a href="#reading">Reading the numbers</a></li>
+          <li><a href="#data">Where the data comes from</a></li>
+          <li><a href="#limits">Known limits</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ol>
+        </nav>
+      </details>
+      <div class="guide-body">
 
-    <h2 id="finding">Finding a player</h2>
-    <p>Type a name (or part of one) in the search box at the top of the <a href="./">homepage</a>, or enter a portal player ID. Results show position, league, team and total TPE. Press Enter to open the top result.</p>
+      <h2 id="home">Homepage</h2>
+      <dl>
+        <dt>League snapshot</dt>
+        <dd>Standings by conference, live from the league site, and the current season's top five in points, goals, assists, wins and save percentage (save % needs a quarter of the season's games). Switch between SHL and SMJHL; the page remembers your pick, and <code>?league=smjhl</code> links straight to the junior view.</dd>
+        <dt>Milestone watch</dt>
+        <dd>"Coming up" lists SHL players who will reach a round career number (points, goals, assists, games, wins, shutouts; the same marks as the Stats tab) this season if they keep their current pace, with a rough number of games to go. "Reached" (beside it, or below on phones) lists marks passed this season. Phones show the first few of each list; tap "Show all" for the rest. Career totals are regular season only and update once a day.</dd>
+        <dt>Reigning champions</dt>
+        <dd>The strip under the search box: the latest Challenge Cup (SHL) and Four Star Cup (SMJHL) winners and the team they beat in the final.</dd>
+      </dl>
 
-    <h2 id="home">Homepage</h2>
-    <dl>
-      <dt>League snapshot</dt>
-      <dd>Standings by conference, live from the league site, and the current season's top five in points, goals, assists, wins and save percentage (save % needs a quarter of the season's games). Switch between SHL and SMJHL; the page remembers your pick, and <code>?league=smjhl</code> links straight to the junior view.</dd>
-      <dt>Milestone watch</dt>
-      <dd>"Coming up" lists SHL players who will reach a round career number (points, goals, assists, games, wins, shutouts; the same marks as the Stats tab) this season if they keep their current pace, with a rough number of games to go. "Reached" lists marks passed this season. Career totals are regular season only and update once a day.</dd>
-      <dt>Reigning champions</dt>
-      <dd>The latest Challenge Cup (SHL) and Four Star Cup (SMJHL) winners and the team they beat in the final.</dd>
-    </dl>
+      <h2 id="finding">Finding a player</h2>
+      <p>Type a name (or part of one) in the search box at the top of the <a href="./">homepage</a>, or enter a portal player ID. Results show position, league, team and total TPE. Press Enter to open the top result.</p>
 
-    <h2 id="header">Top of the player page</h2>
-    <dl>
-      <dt>Position and archetype</dt>
-      <dd>The blue marker is the player's position (C, LW, RW, LD, RD or G). Next to it is their <strong>archetype</strong>: the playing style their last three SHL seasons look most like, such as Sniper, Playmaker, Power Forward, Grinder, Shutdown Defenseman, Brick Wall or Workhorse. It's based on the <em>shape</em> of their stats (which ones stand out compared to their own average), so a low-scoring player who hits a lot is a Grinder rather than just "below average". The numbers after it are the stats behind the pick, as percentiles. Players without an SHL season yet are Prospects. Hover the badge for details.</dd>
-      <dt>Championships and medals</dt>
-      <dd>Below the archetype: Challenge Cups (SHL), Four Star Cups (SMJHL), and IIHF and World Juniors medals, colored gold, silver and bronze. Repeats are grouped, for example "4× IIHF gold"; hover or tap one to see the seasons. A player gets one when he played in the playoffs for the team that won (or medaled). The Stats tab lists every one, plus finals reached, with his playoff games and points. Individual awards such as MVP aren't included: the league's API doesn't provide them.</dd>
-      <dt>Key numbers</dt>
-      <dd>Total TPE (applied and banked), draft season, projected outcome, projected peak TPE with its range, the season regression starts, and how far the projection runs. These stay visible whichever tab is open.</dd>
-    </dl>
+      <h2 id="header">Top of the player page</h2>
+      <dl>
+        <dt>Position and archetype</dt>
+        <dd>The blue marker is the player's position (C, LW, RW, LD, RD or G). Next to it is their <strong>archetype</strong>: the playing style their last three SHL seasons look most like, such as Sniper, Playmaker, Power Forward, Grinder, Shutdown Defenseman, Brick Wall or Workhorse. It's based on the <em>shape</em> of their stats (which ones stand out compared to their own average), so a low-scoring player who hits a lot is a Grinder rather than just "below average". The numbers after it are the stats behind the pick, as percentiles. Players without an SHL season yet are Prospects. Hover the badge for details.</dd>
+        <dt>Championships and medals</dt>
+        <dd>Below the archetype: Challenge Cups (SHL), Four Star Cups (SMJHL), and IIHF and World Juniors medals, colored gold, silver and bronze. Repeats are grouped, for example "4× IIHF gold"; hover or tap one to see the seasons. A player gets one when he played in the playoffs for the team that won (or medaled). The Stats tab lists every one, plus finals reached, with his playoff games and points. Individual awards such as MVP aren't included: the league's API doesn't provide them.</dd>
+        <dt>Key numbers</dt>
+        <dd>Total TPE (applied and banked), draft season, projected outcome, projected peak TPE with its range, the season regression starts, and how far the projection runs. These stay visible whichever tab is open.</dd>
+      </dl>
 
-    <h2 id="outlook">Outlook tab</h2>
-    <p>Who does this career look like, and where is it likely to end up?</p>
-    <dl>
-      <dt>Projected outcome</dt>
-      <dd>The likely career result (Star, Solid, Average or Depth), based on the 30 past SHL careers that looked most similar at the same stage. For active players the match also uses their <strong>projected peak TPE</strong> (average pace, from the TPE projection tab) against what past careers actually peaked at, as a percentile of their era. In a test on careers that started S62–S82, this lifted correct Solid-or-better calls after two SHL seasons from 74% to 79%, and the chances held up: players given about 47% Star chances became Stars 46% of the time. Finished careers show their actual outcome instead. SMJHL players get a <a href="#prospects">prospect outlook</a>.</dd>
-      <dt>Season score by SHL year</dt>
-      <dd>Each SHL season as a percentile among players at the same position (50 is the league median): the <strong>higher</strong> of two scores, so either kind of player gets credit.
-        <ul>
-          <li><strong>Production:</strong> points per game for skaters, save percentage for goalies.</li>
-          <li><strong>Overall value:</strong> a blend of the sim's own game rating (30%), points per game (25%), TPE (20%), ice time (15%) and CF% relative to the player's team (10%), ranked again so it's a percentile too. Goalies: save % (40%), game rating (30%), TPE (15%) and share of starts (15%).</li>
-        </ul>
-        A shutdown defenseman with modest points but big minutes, strong possession and a high game rating scores well; a pure scorer keeps his production score. Hover a column to see the parts. A faded column is the season in progress. Seasons before S53 have no game rating, TPE or Corsi, so they use what exists.</dd>
-      <dt>Chance of outcome</dt>
-      <dd>The chance of a Star career and of a Solid-or-better career, recomputed after each season. Early on these lean on few seasons and move a lot.</dd>
-      <dt>Outcome mix</dt>
-      <dd>How the 30 most similar completed careers actually turned out.</dd>
-      <dt>SHL and NHL comps</dt>
-      <dd>The past SHL careers (since S53) and NHL careers (debuts since 2005-06) whose first seasons looked most like this player's, with how similar they are and how they turned out. "Plays like" matches just the current season against single NHL seasons. These are the most similar statistical profiles, not predictions.</dd>
-    </dl>
-    <h3 id="prospects">Prospects (SMJHL players)</h3>
-    <p>Players without an SHL season with enough games get a prospect outlook built from their SMJHL career instead, like a draft report.</p>
-    <dl>
-      <dt>Junior comps</dt>
-      <dd>Past SMJHL players (since S53) whose junior years looked most like this player's, counting from his first SMJHL season with enough games. The match uses each junior season's stats as percentiles, his junior TPE percentile, and <strong>TPE at SHL debut</strong>: his projected TPE (average pace, from the TPE projection tab) at the season he's expected to debut, compared with SHL rookies from nearby seasons. TPE growth weighs as much as all the stats together, because it's the best sign of how a career goes: in a test on junior careers from S70–S80 it cut the error on Solid-or-better chances by about a third. Each comp's icon shows how his SHL career actually went.</dd>
-      <dt>Projected outcome and chances</dt>
-      <dd>The SHL outcomes of the 30 most similar junior careers whose story is finished: a completed SHL career, or no SHL games three or more seasons after leaving junior. Never reaching the SHL counts as a Short career.</dd>
-      <dt>NHL style comps</dt>
-      <dd>NHL players whose single seasons look most like this player's average junior profile (latest season counts double), with their closest season and career games. Like draft-prospect comparisons, these describe style (scorer, shooter, hitter), not level: a junior percentile isn't an NHL one.</dd>
-    </dl>
+      <h2 id="outlook">Outlook tab</h2>
+      <p>Who does this career look like, and where is it likely to end up?</p>
+      <dl>
+        <dt>Projected outcome</dt>
+        <dd>The likely career result (Star, Solid, Average or Depth), based on the 30 past SHL careers that looked most similar at the same stage. For active players the match also uses their <strong>projected peak TPE</strong> (average pace, from the TPE projection tab) against what past careers actually peaked at, as a percentile of their era. In a test on careers that started S62–S82, this lifted correct Solid-or-better calls after two SHL seasons from 74% to 79%, and the chances held up: players given about 47% Star chances became Stars 46% of the time. Finished careers show their actual outcome instead. SMJHL players get a <a href="#prospects">prospect outlook</a>.</dd>
+        <dt>Season score by SHL year</dt>
+        <dd>Each SHL season as a percentile among players at the same position (50 is the league median): the <strong>higher</strong> of two scores, so either kind of player gets credit.
+          <ul>
+            <li><strong>Production:</strong> points per game for skaters, save percentage for goalies.</li>
+            <li><strong>Overall value:</strong> a blend of the sim's own game rating (30%), points per game (25%), TPE (20%), ice time (15%) and CF% relative to the player's team (10%), ranked again so it's a percentile too. Goalies: save % (40%), game rating (30%), TPE (15%) and share of starts (15%).</li>
+          </ul>
+          A shutdown defenseman with modest points but big minutes, strong possession and a high game rating scores well; a pure scorer keeps his production score. Hover a column to see the parts. A faded column is the season in progress. Seasons before S53 have no game rating, TPE or Corsi, so they use what exists.</dd>
+        <dt>Chance of outcome</dt>
+        <dd>The chance of a Star career and of a Solid-or-better career, recomputed after each season. Early on these lean on few seasons and move a lot.</dd>
+        <dt>Outcome mix</dt>
+        <dd>How the 30 most similar completed careers actually turned out.</dd>
+        <dt>SHL and NHL comps</dt>
+        <dd>The past SHL careers (since S53) and NHL careers (debuts since 2005-06) whose first seasons looked most like this player's, with how similar they are and how they turned out. "Plays like" matches just the current season against single NHL seasons. These are the most similar statistical profiles, not predictions.</dd>
+      </dl>
+      <h3 id="prospects">Prospects (SMJHL players)</h3>
+      <p>Players without an SHL season with enough games get a prospect outlook built from their SMJHL career instead, like a draft report.</p>
+      <dl>
+        <dt>Junior comps</dt>
+        <dd>Past SMJHL players (since S53) whose junior years looked most like this player's, counting from his first SMJHL season with enough games. The match uses each junior season's stats as percentiles, his junior TPE percentile, and <strong>TPE at SHL debut</strong>: his projected TPE (average pace, from the TPE projection tab) at the season he's expected to debut, compared with SHL rookies from nearby seasons. TPE growth weighs as much as all the stats together, because it's the best sign of how a career goes: in a test on junior careers from S70–S80 it cut the error on Solid-or-better chances by about a third. Each comp's icon shows how his SHL career actually went.</dd>
+        <dt>Projected outcome and chances</dt>
+        <dd>The SHL outcomes of the 30 most similar junior careers whose story is finished: a completed SHL career, or no SHL games three or more seasons after leaving junior. Never reaching the SHL counts as a Short career.</dd>
+        <dt>NHL style comps</dt>
+        <dd>NHL players whose single seasons look most like this player's average junior profile (latest season counts double), with their closest season and career games. Like draft-prospect comparisons, these describe style (scorer, shooter, hitter), not level: a junior percentile isn't an NHL one.</dd>
+      </dl>
 
-    <h2 id="stats">Stats tab</h2>
-    <dl>
-      <dt>Stat history and championships</dt>
-      <dd>Every SHL, SMJHL, IIHF and World Juniors season, with a league filter, a switch between regular season and playoffs, and career totals per league. Below it, every championship, final and international medal with the team and the player's playoff line; the league filter applies there too.</dd>
-      <dt>Projected production</dt>
-      <dd>Goals, assists, points, shots and ice time for each future season (goalies: wins, save percentage and goals-against average), each as a typical value with a likely range. It follows the TPE scenario chosen on the TPE projection tab. Players still in the SMJHL are assumed to debut in the SHL after four junior seasons, which is when most players move up.</dd>
-      <dt>Not projected on purpose</dt>
-      <dd>Hits, blocks, penalty minutes and plus/minus depend on a player's build, role and team, not on TPE, so any projection would be a guess. Ice time and goalie wins are projected but less reliable.</dd>
-      <dt>Milestones and ranks</dt>
-      <dd>For points, goals, assists and games (goalies: wins, shutouts and games): the career total, the next milestone and how many more are needed, when it's likely to happen, and the player's rank all-time and in franchise history, with who they'll pass next. Franchise history follows a team through relocations and renames. The franchise starts as the current team (for retired players, the team they played the most games for); use the dropdown to see any other franchise the player played for.</dd>
-    </dl>
+      <h2 id="stats">Stats tab</h2>
+      <dl>
+        <dt>Stat history and championships</dt>
+        <dd>Every SHL, SMJHL, IIHF and World Juniors season, with a league filter, a switch between regular season and playoffs, and career totals per league. Below it, every championship, final and international medal with the team and the player's playoff line; the league filter applies there too.</dd>
+        <dt>Projected production</dt>
+        <dd>Goals, assists, points, shots and ice time for each future season (goalies: wins, save percentage and goals-against average), each as a typical value with a likely range. It follows the TPE scenario chosen on the TPE projection tab. Players still in the SMJHL are assumed to debut in the SHL after four junior seasons, which is when most players move up.</dd>
+        <dt>Not projected on purpose</dt>
+        <dd>Hits, blocks, penalty minutes and plus/minus depend on a player's build, role and team, not on TPE, so any projection would be a guess. Ice time and goalie wins are projected but less reliable.</dd>
+        <dt>Milestones and ranks</dt>
+        <dd>For points, goals, assists and games (goalies: wins, shutouts and games): the career total, the next milestone and how many more are needed, when it's likely to happen, and the player's rank all-time and in franchise history, with who they'll pass next. Franchise history follows a team through relocations and renames. The franchise starts as the current team (for retired players, the team they played the most games for); use the dropdown to see any other franchise the player played for.</dd>
+      </dl>
 
-    <h2 id="projection">TPE projection tab</h2>
-    <dl>
-      <dt>Scenarios</dt>
-      <dd>Conservative, Average and Optimistic earn rates, plus Custom with a slider. The average rate comes from the player's recent SHL seasons when there are at least two. Otherwise it blends their earning so far with the league-typical 150 TPE per season. No scenario goes above 250 TPE per season, about the most any player sustains.</dd>
-      <dt>Regression</dt>
-      <dd>Regression starts in a player's 10th season, counting the draft season as the first. Each season after that, a share of total TPE is lost before new TPE is added. The share grows from 10% to 30% over a long career.</dd>
-      <dt>Recent TPE</dt>
-      <dd>Total TPE recorded once a day since Nov 29, 2026 (the league only shows current TPE, so history starts there): TPE gained over the last 7 and 30 days, the recent weekly pace, and the weekly pace the projection assumes. It fills in as history builds up.</dd>
-      <dt>Chart and table</dt>
-      <dd>Solid line: actual TPE. Dashed line: projection. Shaded band: conservative to optimistic. The table lists every season with TPE lost to regression and TPE earned.</dd>
-    </dl>
+      <h2 id="projection">TPE projection tab</h2>
+      <dl>
+        <dt>Scenarios</dt>
+        <dd>Conservative, Average and Optimistic earn rates, plus Custom with a slider. The average rate comes from the player's recent SHL seasons when there are at least two. Otherwise it blends their earning so far with the league-typical 150 TPE per season. No scenario goes above 250 TPE per season, about the most any player sustains.</dd>
+        <dt>Regression</dt>
+        <dd>Regression starts in a player's 10th season, counting the draft season as the first. Each season after that, a share of total TPE is lost before new TPE is added. The share grows from 10% to 30% over a long career.</dd>
+        <dt>Recent TPE</dt>
+        <dd>Total TPE recorded once a day since Nov 29, 2026 (the league only shows current TPE, so history starts there): TPE gained over the last 7 and 30 days, the recent weekly pace, and the weekly pace the projection assumes. It fills in as history builds up.</dd>
+        <dt>Chart and table</dt>
+        <dd>Solid line: actual TPE. Dashed line: projection. Shaded band: conservative to optimistic. The table lists every season with TPE lost to regression and TPE earned.</dd>
+      </dl>
 
-    <h2 id="card">Card tab</h2>
-    <p>Make a shareable image of the player. Pick a size (wide for Discord and X, square for forums, tall for phones), a theme (light, dark, or the player's team colors, which color the header, a stripe, the charts and the panels; outcome markers keep their usual colors so they read the same on every card) and up to two sections for wide cards or four for square and tall ones: production by SHL year, TPE path, percentile tiles, comps, trophies and medals, or career totals with all-time ranks. Every card has the player's name, position, team, archetype, projected outcome and trophies, plus the key numbers. <strong>Download PNG</strong> saves the image; <strong>Copy image</strong> puts it on your clipboard to paste (some browsers don't allow copying images: use Download there). The card uses the TPE scenario chosen on the TPE projection tab, and your choices are remembered on your device.</p>
+      <h2 id="card">Card tab</h2>
+      <p>Make a shareable image of the player. Pick a size (wide for Discord and X, square for forums, tall for phones), a theme (light, dark, or the player's team colors, which color the header, a stripe, the charts and the panels; outcome markers keep their usual colors so they read the same on every card) and up to two sections for wide cards or four for square and tall ones: season score by year, TPE path, percentile tiles, comps, trophies and medals, or career totals with all-time ranks. Every card has the player's name, position, team, archetype, projected outcome and trophies, plus the key numbers. On phones that support it, <strong>Share</strong> sends the image straight to Discord, X or a message. <strong>Download PNG</strong> saves the image; <strong>Copy image</strong> puts it on your clipboard to paste (some browsers don't allow copying images: use Download there). The card uses the TPE scenario chosen on the TPE projection tab, and your choices are remembered on your device.</p>
 
-    <h2 id="teams">Team pages</h2>
-    <p>Open <a href="teams.html">Teams</a> and search by team or city. Former names work too: "Portland" finds San Francisco. Every team page has a season picker covering every season the franchise has played, and team names on player pages link straight to it.</p>
-    <dl>
-      <dt>Trophies and key numbers</dt>
-      <dd>Under the team name: Challenge Cups won (the SHL championship), finals reached, playoff appearances and first-place regular-season finishes across the franchise's whole history (including past names and cities). The key numbers show the chosen season's record, points, league rank, goals, goal differential and playoff result.</dd>
-      <dt>Overview tab</dt>
-      <dd>The team profile: tiles for results, offense, defense, special teams and physical play. The big number in each tile is the team's percentile among all teams that season (100 = best; for goals and shots against, fewer is better), and the small text is the actual value and rank. Below it, the running goal differential game by game, so you can see streaks and slumps.</dd>
-      <dt>Players tab</dt>
-      <dd>The effectiveness grid: one row per player, one column per stat, each cell the player's percentile against everyone in the league at the same position that season. Blue is better, red is worse, gray is around average, and the number is always printed. Switch to Values to see the raw numbers, click a column to sort, and hover a cell for details. In the current season, a "Final" tag marks players who have announced their retirement. Columns include scoring rates, shots, Corsi relative to teammates (CF% rel: how much more of the shot attempts the team gets with the player on the ice), on-ice goals for and against per 60 minutes, hits, blocks, takeaways, the sim's own game ratings, and ice time.</dd>
-      <dt>Future tab</dt>
-      <dd>Where the team is heading: every current player and every SMJHL prospect whose SHL rights the team holds, projected five seasons ahead with the same TPE model as player pages (usual earn rate, then regression). The team TPE path compares the team's top 20 projected TPE with the league-average team, projected the same way, and shows the projected league rank. The roster timeline colors each player's projected TPE by growth (blue) or regression (red), and marks the first regression season (R), final seasons (F) and prospect debuts (D). It assumes no trades, signings or future draft picks, and that prospects debut after four SMJHL seasons.</dd>
-      <dt>History tab</dt>
-      <dd>A trophy case (every Challenge Cup with the final it was won in, lost finals, and first-place finishes), the franchise's points percentage and record for every season with Challenge Cup seasons starred (click a season to load it), and the franchise's all-time leaders. Individual awards such as MVP aren't included: the league's API doesn't provide them.</dd>
-      <dt>Older seasons</dt>
-      <dd>Records, playoff results and basic stats go back to S1. Corsi, on-ice goals, sim ratings and game-by-game results start in S53; power play, penalty kill and faceoffs in S66. Anything a season didn't track is left out rather than shown as zero.</dd>
-    </dl>
+      <h2 id="teams">Team pages</h2>
+      <p>Open <a href="teams.html">Teams</a> and search by team or city. Former names work too: "Portland" finds San Francisco. Every team page has a season picker covering every season the franchise has played, and team names on player pages link straight to it.</p>
+      <dl>
+        <dt>Trophies and key numbers</dt>
+        <dd>Under the team name: Challenge Cups won (the SHL championship), finals reached, playoff appearances and first-place regular-season finishes across the franchise's whole history (including past names and cities). The key numbers show the chosen season's record, points, league rank, goals, goal differential and playoff result.</dd>
+        <dt>Overview tab</dt>
+        <dd>The team profile: tiles for results, offense, defense, special teams and physical play. The big number in each tile is the team's percentile among all teams that season (100 = best; for goals and shots against, fewer is better), and the small text is the actual value and rank. Below it, the running goal differential game by game, so you can see streaks and slumps.</dd>
+        <dt>Players tab</dt>
+        <dd>The effectiveness grid: one row per player, one column per stat, each cell the player's percentile against everyone in the league at the same position that season. Blue is better, red is worse, gray is around average, and the number is always printed. Switch to Values to see the raw numbers, click a column to sort, and hover a cell for details. In the current season, a "Final" tag marks players who have announced their retirement. Columns include scoring rates, shots, Corsi relative to teammates (CF% rel: how much more of the shot attempts the team gets with the player on the ice), on-ice goals for and against per 60 minutes, hits, blocks, takeaways, the sim's own game ratings, and ice time.</dd>
+        <dt>Future tab</dt>
+        <dd>Where the team is heading: every current player and every SMJHL prospect whose SHL rights the team holds, projected five seasons ahead with the same TPE model as player pages (usual earn rate, then regression). The team TPE path compares the team's top 20 projected TPE with the league-average team, projected the same way, and shows the projected league rank. The roster timeline colors each player's projected TPE by growth (blue) or regression (red), and marks the first regression season (R), final seasons (F) and prospect debuts (D). It assumes no trades, signings or future draft picks, and that prospects debut after four SMJHL seasons.</dd>
+        <dt>History tab</dt>
+        <dd>A trophy case (every Challenge Cup with the final it was won in, lost finals, and first-place finishes), the franchise's points percentage and record for every season with Challenge Cup seasons starred (click a season to load it), and the franchise's all-time leaders. Individual awards such as MVP aren't included: the league's API doesn't provide them.</dd>
+        <dt>Older seasons</dt>
+        <dd>Records, playoff results and basic stats go back to S1. Corsi, on-ice goals, sim ratings and game-by-game results start in S53; power play, penalty kill and faceoffs in S66. Anything a season didn't track is left out rather than shown as zero.</dd>
+      </dl>
 
-    <h2 id="leaders">Leaders</h2>
-    <p>The <a href="leaders.html">Leaders</a> page ranks players for any slice of league history. Pick the league (SHL or SMJHL), a season or all-time, the whole league or one franchise (franchise views include its former names and cities), and a position. Leaders shows the top 10 for each stat; Table shows the top 100 for any stat you click. Points per game, save % and GAA need enough games to count (a quarter of the season, or 150 games for skaters and 80 for goalies all-time), so a short call-up can't top the list. All-time TPE is each player's career peak; TPE isn't ranked for the SMJHL because junior applied TPE is capped. Top TPE earners shows the biggest TPE gains over the last 7 or 30 days for current players. The page link keeps your filters, so you can share a view.</p>
+      <h2 id="leaders">Leaders</h2>
+      <p>The <a href="leaders.html">Leaders</a> page ranks players for any slice of league history. Pick the league (SHL or SMJHL), a season or all-time, the whole league or one franchise (franchise views include its former names and cities), and a position. Leaders shows the top 10 for each stat; Table shows the top 100 for any stat you click. Points per game, save % and GAA need enough games to count (a quarter of the season, or 150 games for skaters and 80 for goalies all-time), so a short call-up can't top the list. All-time TPE is each player's career peak; TPE isn't ranked for the SMJHL because junior applied TPE is capped. Top TPE earners shows the biggest TPE gains over the last 7 or 30 days for current players. The page link keeps your filters, so you can share a view.</p>
 
-    <h2 id="reading">Reading the numbers</h2>
-    <dl>
-      <dt>Percentile</dt>
-      <dd>Where a player sits among players at the same position in the same season, from 0 to 100. 90 means better than about 90% of them. Players need at least a quarter of the season's games to count.</dd>
-      <dt>Typical value and likely range</dt>
-      <dd>Shown as "58 (43–77)". The typical value is the middle outcome among the most similar past seasons; the likely range runs from their 10th to 90th percentile. Tested on past seasons, real point totals landed inside the range about 81% of the time.</dd>
-      <dt>Similarity</dt>
-      <dd>How close two players' percentile profiles are, out of 100. Above 85% is a close match.</dd>
-    </dl>
-    <table class="outcomes">
-      <caption>Career outcomes, based on a player's second-best season score (the higher of production and overall value)</caption>
-      <thead><tr><th scope="col">Outcome</th><th scope="col">Means</th></tr></thead>
-      <tbody>
-        <tr><td><i class="icon" style="background:var(--o-star);color:var(--o-star-ink)">★</i> Star</td><td>Second-best season score at or above 93.5</td></tr>
-        <tr><td><i class="icon" style="background:var(--o-solid);color:var(--o-solid-ink)">●</i> Solid</td><td>73 to 93.5</td></tr>
-        <tr><td><i class="icon" style="background:var(--o-average);color:var(--o-average-ink)">◐</i> Average</td><td>43 to 73</td></tr>
-        <tr><td><i class="icon" style="background:var(--o-depth);color:var(--o-depth-ink)">○</i> Depth</td><td>Below 43</td></tr>
-        <tr><td><i class="icon" style="background:var(--o-short);color:var(--o-short-ink)">×</i> Short career</td><td>Fewer than 4 SHL seasons (or under 200 NHL games for NHL comps)</td></tr>
-        <tr><td><i class="icon" style="background:var(--o-developing);color:var(--o-developing-ink)">↗</i> Developing</td><td>Still active and not yet established</td></tr>
-      </tbody>
-    </table>
-    <p class="small muted">Taking the higher of two scores would hand out more top labels, so the cutoffs sit a little higher than plain percentiles (93.5 rather than 90 for Star). That keeps each label's share where it was: among finished SHL careers of four or more seasons, about a quarter each are Star, Solid, Average and Depth. NHL comps use points per game, ice time and plus/minus for value (the NHL data has no game rating or Corsi).</p>
+      <h2 id="reading">Reading the numbers</h2>
+      <dl>
+        <dt>Percentile</dt>
+        <dd>Where a player sits among players at the same position in the same season, from 0 to 100. 90 means better than about 90% of them. Players need at least a quarter of the season's games to count.</dd>
+        <dt>Typical value and likely range</dt>
+        <dd>Shown as "58 (43–77)". The typical value is the middle outcome among the most similar past seasons; the likely range runs from their 10th to 90th percentile. Tested on past seasons, real point totals landed inside the range about 81% of the time.</dd>
+        <dt>Similarity</dt>
+        <dd>How close two players' percentile profiles are, out of 100. Above 85% is a close match.</dd>
+      </dl>
+      <table class="outcomes">
+        <caption>Career outcomes, based on a player's second-best season score (the higher of production and overall value)</caption>
+        <thead><tr><th scope="col">Outcome</th><th scope="col">Means</th></tr></thead>
+        <tbody>
+          <tr><td><i class="icon" style="background:var(--o-star);color:var(--o-star-ink)">★</i> Star</td><td>Second-best season score at or above 93.5</td></tr>
+          <tr><td><i class="icon" style="background:var(--o-solid);color:var(--o-solid-ink)">●</i> Solid</td><td>73 to 93.5</td></tr>
+          <tr><td><i class="icon" style="background:var(--o-average);color:var(--o-average-ink)">◐</i> Average</td><td>43 to 73</td></tr>
+          <tr><td><i class="icon" style="background:var(--o-depth);color:var(--o-depth-ink)">○</i> Depth</td><td>Below 43</td></tr>
+          <tr><td><i class="icon" style="background:var(--o-short);color:var(--o-short-ink)">×</i> Short career</td><td>Fewer than 4 SHL seasons (or under 200 NHL games for NHL comps)</td></tr>
+          <tr><td><i class="icon" style="background:var(--o-developing);color:var(--o-developing-ink)">↗</i> Developing</td><td>Still active and not yet established</td></tr>
+        </tbody>
+      </table>
+      <p class="small muted">Taking the higher of two scores would hand out more top labels, so the cutoffs sit a little higher than plain percentiles (93.5 rather than 90 for Star). That keeps each label's share where it was: among finished SHL careers of four or more seasons, about a quarter each are Star, Solid, Average and Depth. NHL comps use points per game, ice time and plus/minus for value (the NHL data has no game rating or Corsi).</p>
 
-    <h2 id="data">Where the data comes from</h2>
-    <ul>
-      <li><strong>Player records and current stats:</strong> read live from the SHL portal and index each time a page opens.</li>
-      <li><strong>Team season stats and game results:</strong> read live from the SHL index for the season you pick. Franchise records for every season are refreshed daily.</li>
-      <li><strong>Daily TPE:</strong> every active player's total TPE, recorded once a day since Nov 29, 2026.</li>
-      <li><strong>League history</strong> (comps, ranks, search): every SHL season since S1, refreshed daily. TPE history starts at S53, so SHL comps use careers from S53 on.</li>
-      <li><strong>NHL comps:</strong> NHL regular-season stats from 2005-06 to 2025-26, refreshed once a year. Stats only: no logos or photos.</li>
-    </ul>
+      <h2 id="data">Where the data comes from</h2>
+      <ul>
+        <li><strong>Player records and current stats:</strong> read live from the SHL portal and index each time a page opens.</li>
+        <li><strong>Team season stats and game results:</strong> read live from the SHL index for the season you pick. Franchise records for every season are refreshed daily.</li>
+        <li><strong>Daily TPE:</strong> every active player's total TPE, recorded once a day since Nov 29, 2026.</li>
+        <li><strong>League history</strong> (comps, ranks, search): every SHL season since S1, refreshed daily. TPE history starts at S53, so SHL comps use careers from S53 on.</li>
+        <li><strong>NHL comps:</strong> NHL regular-season stats from 2005-06 to 2025-26, refreshed once a year. Stats only: no logos or photos.</li>
+      </ul>
 
-    <h2 id="limits">Known limits</h2>
-    <ul>
-      <li>The regression schedule comes from a 2021 league announcement and hasn't been confirmed as current. If the league changes it, projections will be off until the site is updated.</li>
-      <li>Projections assume the player stays active and plays every season through their 22nd. Real careers often end sooner.</li>
-      <li>A player who has announced his retirement but is still playing gets a "Final season" badge next to his position, and his projections stop at the end of that season.</li>
-      <li>Sim results are noisy. A season outside the likely range isn't a bug; about 1 in 5 seasons should land outside it.</li>
-      <li>Ranks and comps use the daily history file, so they can trail live stats by up to a day. Your own totals are always live.</li>
-      <li>Blue Line is a fan project, not affiliated with the SHL or the NHL.</li>
-    </ul>
+      <h2 id="limits">Known limits</h2>
+      <ul>
+        <li>The regression schedule comes from a 2021 league announcement and hasn't been confirmed as current. If the league changes it, projections will be off until the site is updated.</li>
+        <li>Projections assume the player stays active and plays every season through their 22nd. Real careers often end sooner.</li>
+        <li>A player who has announced his retirement but is still playing gets a "Final season" badge next to his position, and his projections stop at the end of that season.</li>
+        <li>Sim results are noisy. A season outside the likely range isn't a bug; about 1 in 5 seasons should land outside it.</li>
+        <li>Ranks and comps use the daily history file, so they can trail live stats by up to a day. Your own totals are always live.</li>
+        <li>Blue Line is a fan project, not affiliated with the SHL or the NHL.</li>
+      </ul>
 
-    <h2 id="faq">FAQ</h2>
-    <dl>
-      <dt>Why doesn't my projection match my own planning?</dt>
-      <dd>It projects your past earning rate forward. Use the Custom scenario on the TPE projection tab to set your own rate. The Stats tab follows whichever scenario you pick.</dd>
-      <dt>Why did I get that archetype?</dt>
-      <dd>It reflects how your recent stats are shaped compared to others at your position, not your ratings or build. It can change as your stats change, especially early in a career.</dd>
-      <dt>How often does it update?</dt>
-      <dd>Player pages are live. League history, ranks and search update once a day. NHL data updates once a year.</dd>
-      <dt>Something looks wrong.</dt>
-      <dd>Try a hard refresh first (Cmd+Shift+R or Ctrl+Shift+R). If it's still wrong, let the site owner know which player and tab.</dd>
-    </dl>
+      <h2 id="faq">FAQ</h2>
+      <dl>
+        <dt>Why doesn't my projection match my own planning?</dt>
+        <dd>It projects your past earning rate forward. Use the Custom scenario on the TPE projection tab to set your own rate. The Stats tab follows whichever scenario you pick.</dd>
+        <dt>Why did I get that archetype?</dt>
+        <dd>It reflects how your recent stats are shaped compared to others at your position, not your ratings or build. It can change as your stats change, especially early in a career.</dd>
+        <dt>How often does it update?</dt>
+        <dd>Player pages are live. League history, ranks and search update once a day. NHL data updates once a year.</dd>
+        <dt>Something looks wrong.</dt>
+        <dd>Try a hard refresh first (Cmd+Shift+R or Ctrl+Shift+R). If it's still wrong, let the site owner know which player and tab.</dd>
+      </dl>
+      </div>
+    </div>
+    <a class="to-top" href="#top" hidden>↑ Back to top</a>
   </main>
+  <script type="module" src="js/guide-nav.js"></script>
 </body>
 </html>
