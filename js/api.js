@@ -56,7 +56,7 @@ export function indexIdFor(player, league = LEAGUES.SHL) {
  * One player's season stat lines in a league (regular or playoffs).
  * Skaters and goalies use different endpoints.
  */
-export function fetchPlayerStats(indexID, league, { goalie = false, type = 'regular' } = {}) {
+export function fetchPlayerStats(indexID, league, { goalie = false, type = 'regular', timeoutMs } = {}) {
   const kind = goalie ? 'goalies' : 'players';
-  return getJSON(`${INDEX}/${kind}/stats/${encodeURIComponent(indexID)}?league=${league}&type=${type}`);
+  return getJSON(`${INDEX}/${kind}/stats/${encodeURIComponent(indexID)}?league=${league}&type=${type}`, { timeoutMs });
 }

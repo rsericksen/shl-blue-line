@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { careerTeams, pickCardTeam, seasonRanges } from '../js/card-teams.js';
+import { careerTeams, pickCardTeam, prospectTeams, seasonRanges } from '../js/card-teams.js';
 
 const teamHistory = {
   fields: ['season', 'tid', 'name', 'abbr'],
@@ -40,4 +40,16 @@ test('the card team: a valid ?cardTeam= choice, else most games', () => {
   assert.equal(pickCardTeam(teams, '99').tid, 12); // not his team: ignored
   assert.equal(pickCardTeam(teams, null).tid, 12);
   assert.equal(pickCardTeam([], '5'), null);
+});
+
+test('SMJHL players: junior team first, then the SHL rights team; keys survive trades', () => {
+  const jr = { name: 'Carolina Kraken', colors: { primary: '#aa4b00', secondary: '#1a1a1a' } };
+  const teams = prospectTeams(jr, 12, teamHistory.franchises);
+  assert.deepEqual(teams.map((t) => [t.key, t.label]), [['smjhl', 'Carolina Kraken (SMJHL team)'], ['rights', 'San Francisco Pride (SHL rights)']]);
+  assert.deepEqual(teams[1].colors, teamHistory.franchises[12].colors);
+  assert.equal(pickCardTeam(teams, 'rights').key, 'rights');
+  assert.equal(pickCardTeam(teams, null).key, 'smjhl');
+  assert.deepEqual(prospectTeams(jr, null, teamHistory.franchises).map((t) => t.key), ['smjhl']); // unsigned
+  assert.deepEqual(prospectTeams(null, 12, teamHistory.franchises).map((t) => t.key), ['rights']); // league site down
+  assert.deepEqual(prospectTeams(null, 99, teamHistory.franchises), []);
 });

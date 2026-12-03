@@ -4,10 +4,11 @@ import { recentProfile } from './archetype.js';
 import { CUP_NAMES, LEAGUE_NAMES, MEDALS, groupHonors, groupLabel } from './awards.js';
 import { DEFAULT_SECTIONS, FORMATS, SECTIONS } from './card-layout.js';
 import { drawCard } from './card-draw.js';
-import { careerTeams, pickCardTeam } from './card-teams.js';
+import { LEAGUES, fetchTeams } from './api.js';
+import { careerTeams, pickCardTeam, prospectTeams } from './card-teams.js';
 import { loadPlayerHonors } from './honors.js';
 import { careerTotals, nextMilestone, rankFor } from './milestones.js';
-import { loadData } from './outlook.js';
+import { loadData, loadProspectData } from './outlook.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const ord = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`; };
@@ -37,10 +38,26 @@ export async function gatherCardData(page) {
   const retiredEarly = careerStatus === 'retired';
   const shlIdEarly = (player.indexRecords ?? []).find((r) => r.leagueID === 0)?.indexID ?? null;
   const careerEarly = shlIdEarly != null ? d.shl.get(shlIdEarly) : null;
-  const teamChoices = retiredEarly && careerEarly
-    ? careerTeams(careerEarly.rows.map((r) => ({ season: r.season, tid: r.tid, gp: r.gp })),
-      await fetch('data/team-history.json').then((r) => r.json()).catch(() => ({ fields: [], rows: [], franchises: {} })))
-    : [];
+  const teamHistory = () => fetch('data/team-history.json').then((r) => r.json()).catch(() => ({ fields: [], rows: [], franchises: {} }));
+  // SMJHL players (owner 2026-12-02): their junior team's colors or their SHL rights team's.
+  const junior = player.currentLeague === 'SMJHL' && careerStatus !== 'retired';
+  let teamChoices = [];
+  let jr = null, smjhlTeam = null, rightsTeam = null;
+  if (retiredEarly && careerEarly) {
+    teamChoices = careerTeams(careerEarly.rows.map((r) => ({ season: r.season, tid: r.tid, gp: r.gp })), await teamHistory());
+  } else if (junior) {
+    const [jd, jrTeams, th] = await Promise.all([
+      loadProspectData().catch(() => null),
+      fetchTeams(LEAGUES.SMJHL, { timeoutMs: 20000 }).catch(() => []), // colors only: the card still builds without them
+      teamHistory(),
+    ]);
+    smjhlTeam = jrTeams.find((t) => t.id === player.currentTeamID) ?? null;
+    teamChoices = prospectTeams(smjhlTeam, player.shlRightsTeamID, th.franchises);
+    rightsTeam = teamChoices.find((t) => t.key === 'rights') ?? null;
+    const jrId = outlook?.card?.jrId ?? (player.indexRecords ?? []).find((r) => r.leagueID === 1)?.indexID;
+    const jrCareer = jd && jrId != null ? jd.jr.get(jrId) ?? null : null;
+    if (jd) jr = { career: jrCareer, data: jd.jrData };
+  }
   const goalie = /goal/i.test(player.position);
   const shlId = (player.indexRecords ?? []).find((r) => r.leagueID === 0)?.indexID ?? null;
   const career = shlId != null ? d.shl.get(shlId) : null;
@@ -72,42 +89,54 @@ export async function gatherCardData(page) {
         : { label: 'Projected peak', value: peak ? fmt(peak.tpe) : '–', sub: peak ? `S${peak.season}` : '' },
       careerStatus === 'final'
         ? { label: 'Final season', value: `S${cur}`, sub: 'retirement announced' }
-        : { label: 'Regression starts', value: sel ? `S${sel.regressionStartSeason}` : '–', sub: '' },
+        : junior
+          ? juniorDebutKey(outlook?.card?.debut, player, cur)
+          : { label: 'Regression starts', value: sel ? `S${sel.regressionStartSeason}` : '–', sub: '' },
       { label: 'Drafted', value: `S${player.draftSeason}`, sub: `career year ${cur - player.draftSeason + 1}` },
     ];
 
   // Percentile tiles from the archetype's recent profile.
-  const prof = career ? recentProfile(career, archCfg.recentSeasons) : null;
+  // SMJHL players: their junior seasons, ranked within the SMJHL.
+  const tileCareer = junior ? jr?.career : career;
+  const prof = tileCareer ? recentProfile(tileCareer, archCfg.recentSeasons) : null;
   const order = Object.keys(goalie ? archCfg.weights.goalie : archCfg.weights.skater);
   const tiles = {
     seasons: prof?.seasons.length ? `S${prof.seasons[0]}${prof.seasons.length > 1 ? `–S${prof.seasons.at(-1)}` : ''}` : '',
     // Short labels so tiles never truncate.
+    unit: junior ? 'SMJHL' : '',
+    empty: junior ? 'Appears after an SMJHL season' : 'Appears after an SHL season',
     items: prof ? order.filter((k) => prof.profile[k] != null).map((k) => ({ label: ({ pim: 'PIM', pm: '+/-', toi: 'Ice time', gpShare: 'Workload', gaa: 'Low GAA', svpct: 'Save %', wpg: 'Wins' })[k] ?? archCfg.traitLabels[k] ?? k, pct: prof.profile[k] })) : [],
   };
 
   // Career totals with all-time rank and the next milestone.
-  const totals = careerTotals(d.shlData);
+  // SMJHL players: junior totals and all-time SMJHL ranks (no milestone line: those marks are SHL ones).
+  const totalsData = junior ? jr?.data : d.shlData;
+  const totalsId = junior ? jr?.career?.id : shlId;
+  const totals = totalsData ? careerTotals(totalsData) : { goalies: new Map(), skaters: new Map() };
   const board = goalie ? totals.goalies : totals.skaters;
-  const mine = shlId != null ? board.get(shlId)?.total : null;
+  const mine = totalsId != null ? board.get(totalsId)?.total : null;
   const careerItems = [];
   let careerNote = '';
   if (mine) {
     const stats = goalie ? [['w', 'Wins'], ['so', 'Shutouts'], ['gp', 'Games']] : [['p', 'Points'], ['g', 'Goals'], ['a', 'Assists'], ['gp', 'Games']];
     for (const [k, label] of stats) {
-      const r = rankFor(board, k, shlId, mine[k] ?? 0, { names: d.shlData.names });
-      careerItems.push({ label, value: fmt(mine[k] ?? 0), sub: `${ord(r.rank)} all-time` });
+      const r = rankFor(board, k, totalsId, mine[k] ?? 0, { names: totalsData.names });
+      careerItems.push({ label, value: fmt(mine[k] ?? 0), sub: `${ord(r.rank)} ${junior ? 'SMJHL' : 'all-time'}` });
     }
     const main = goalie ? 'w' : 'p';
     const nm = nextMilestone(mine[main] ?? 0, statsCfg.milestones[goalie ? 'goalie' : 'skater'][main]);
-    if (nm && !retired) careerNote = `${fmt(nm.more)} more ${goalie ? 'wins' : 'points'} to ${fmt(nm.mark)}`;
+    if (nm && !retired && !junior) careerNote = `${fmt(nm.more)} more ${goalie ? 'wins' : 'points'} to ${fmt(nm.mark)}`;
   }
 
   const c = outlook?.card;
   return {
     name: player.name,
-    meta: [player.position, team?.name ?? (player.currentLeague || ''), retired ? 'Retired' : `S${cur}`].filter(Boolean).join(' · '),
+    meta: (junior
+      ? [player.position, smjhlTeam ? `${smjhlTeam.name} (SMJHL)` : 'SMJHL', rightsTeam ? `${rightsTeam.name} rights` : null, `S${cur}`]
+      : [player.position, team?.name ?? (player.currentLeague || ''), retired ? 'Retired' : `S${cur}`]).filter(Boolean).join(' · '),
     position: player.position,
     teamChoices,
+    retired,
     teamColors: team?.colors ?? null,
     badges,
     keys,
@@ -123,10 +152,16 @@ export async function gatherCardData(page) {
     comps: { stage: c?.stage ?? 0, unit: c?.unit ?? 'SHL', titles: c?.compTitles ?? ['SHL', 'NHL'], shl: c?.shlComps ?? [], nhl: c?.nhlComps ?? [], playsLike: c?.playsLike?.[0] ?? null, playsLikeLabel: c?.playsLikeLabel ?? 'This season plays like' },
     honors: groups.map((g) => ({ label: groupLabel(g), kind: g.kind, league: g.league, medal: MEDALS[g.place] })),
     honorsNote: groups.length ? `${Object.values(CUP_NAMES).join(' (SHL), ')} (SMJHL); ${LEAGUE_NAMES[2]} and WJC medals` : '',
-    career: { items: careerItems, note: careerNote },
+    career: { items: careerItems, note: careerNote, title: junior ? 'SMJHL career' : 'SHL career', empty: junior ? 'No SMJHL games yet' : 'No SHL games yet' },
     siteUrl: `${location.host}${location.pathname.replace(/[^/]*$/, '')}`.replace(/\/$/, ''),
     footnote: `Data through S${cur} · comps are similar profiles, not a forecast`,
   };
+}
+
+/** Key number for an SMJHL player in place of "Regression starts": the expected SHL debut. */
+function juniorDebutKey(debut, player, cur) {
+  const season = debut?.season ?? Math.max(player.draftSeason + 3, cur + 1);
+  return { label: 'Expected SHL debut', value: `S${season}`, sub: debut?.tpe ? `~${fmt(debut.tpe)} TPE` : '' };
 }
 
 /** Build the card maker in `root`. getPage() returns the latest page state (see gatherCardData). */
@@ -231,13 +266,13 @@ export async function createCardTab(root, getPage) {
     }
   });
   copyLink.addEventListener('click', async () => {
-    // A retired player's team choice is part of the card: link straight to it.
+    // A retired or SMJHL player's team choice is part of the card: link straight to it.
     const url = location.href.replace(/#.*$/, '') + (data?.teamChoices?.length && cardTeamParam() ? '#card' : '');
     try { await navigator.clipboard.writeText(url); status.textContent = 'Link to this player copied.'; } catch { status.textContent = url; }
   });
 
-  // Retired players: which team colors the card. The choice lives in the URL (?cardTeam=),
-  // so a copied link reproduces the card; active players ignore it.
+  // Retired and SMJHL players: which team colors the card. The choice lives in the URL
+  // (?cardTeam=), so a copied link reproduces the card; active SHL players ignore it.
   const cardTeamParam = () => new URLSearchParams(location.search).get('cardTeam');
   function applyTeam() {
     const choices = data?.teamChoices ?? [];
@@ -245,8 +280,8 @@ export async function createCardTab(root, getPage) {
     if (!choices.length) return;
     const t = pickCardTeam(choices, cardTeamParam());
     data.teamColors = t.colors;
-    data.meta = [data.position, t.name, 'Retired'].filter(Boolean).join(' · ');
-    teamSelect.replaceChildren(...choices.map((c) => h('option', { value: String(c.tid), ...(c.tid === t.tid ? { selected: '' } : {}) },
+    if (data.retired) data.meta = [data.position, t.name, 'Retired'].filter(Boolean).join(' · ');
+    teamSelect.replaceChildren(...choices.map((c) => h('option', { value: c.key, ...(c.key === t.key ? { selected: '' } : {}) },
       c.colors ? c.label : `${c.label} · no colors on file`)));
   }
   teamSelect.addEventListener('change', () => {

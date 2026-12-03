@@ -2,6 +2,17 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.22",
+      "date": "2026-12-02",
+      "title": "Share cards for SMJHL players",
+      "items": [
+        "SMJHL players now get a complete share card instead of empty \"No SHL games\" sections: season score by SMJHL year, percentile tiles against SMJHL players at their position, junior and NHL style comps, and SMJHL career totals with all-time SMJHL ranks.",
+        "The key numbers show the expected SHL debut season and projected TPE at debut.",
+        "Team colors for SMJHL cards: pick the player's SMJHL team or the SHL team holding their rights. The choice is saved in the page link, so Copy link shares the same card.",
+        "Fixed: when the league site hung, the Card tab could stay on \"Building the card…\" forever. Trophy and medal lookups now give up after 20 seconds and the card draws without them."
+      ]
+    },
+    {
       "version": "0.21",
       "date": "2026-11-30",
       "title": "Player and team pages cope with a slow league site",

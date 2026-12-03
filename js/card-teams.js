@@ -1,5 +1,6 @@
-// Teams a retired player can pick for his card's colors: every SHL franchise he played for,
-// labelled with the team name he played under and his seasons there. Pure functions.
+// Teams a card can take its colors from. Retired players: every SHL franchise they played for,
+// labelled with the team name they played under and their seasons there. SMJHL players: their
+// junior team or the SHL team holding their rights. Pure functions.
 
 /** "S60–S62, S70" from sorted season numbers. */
 export function seasonRanges(seasons) {
@@ -15,7 +16,7 @@ export function seasonRanges(seasons) {
  * rows: the player's SHL season rows [{season, tid, gp}] (a traded player has several per season).
  * teamHistory: data/team-history.json ({fields, rows, franchises}). Franchise colors are the
  * franchise's current ones (relocated teams keep the new colors; null when unknown).
- * Returns [{tid, name, label, gp, seasons, colors}], most games first.
+ * Returns [{key, tid, name, label, gp, seasons, colors}], most games first (key = String(tid)).
  */
 export function careerTeams(rows, teamHistory) {
   const f = teamHistory.fields;
@@ -32,17 +33,30 @@ export function careerTeams(rows, teamHistory) {
   return [...by.values()].map((t) => {
     const fr = teamHistory.franchises?.[t.tid];
     const name = nameAt.get(`${t.lastSeason}|${t.tid}`) ?? fr?.name ?? `Team ${t.tid}`;
-    return { tid: t.tid, name, label: `${name} (${seasonRanges(t.seasons)})`, gp: t.gp, seasons: [...new Set(t.seasons)].sort((a, b) => a - b), colors: fr?.colors ?? null };
+    return { key: String(t.tid), tid: t.tid, name, label: `${name} (${seasonRanges(t.seasons)})`, gp: t.gp, seasons: [...new Set(t.seasons)].sort((a, b) => a - b), colors: fr?.colors ?? null };
   }).sort((a, b) => b.gp - a.gp || b.seasons.at(-1) - a.seasons.at(-1));
 }
 
 /**
- * The team whose colors a card uses. Active players: their current team (null here; the
- * card uses the live team). Retired: the `?cardTeam=` choice if it's one of his teams, else
- * the team he played the most games for.
+ * SMJHL player's choices: the junior team (index teams?league=1 row: {name, colors}) and the SHL
+ * franchise holding their rights (team-history franchises[rightsTid]). Either can be missing.
+ * Keys are 'smjhl' and 'rights' so a shared ?cardTeam= link survives a trade.
+ */
+export function prospectTeams(smjhlTeam, rightsTid, franchises = {}) {
+  const out = [];
+  if (smjhlTeam) out.push({ key: 'smjhl', name: smjhlTeam.name, label: `${smjhlTeam.name} (SMJHL team)`, colors: smjhlTeam.colors ?? null });
+  const fr = rightsTid != null ? franchises[rightsTid] : null;
+  if (fr) out.push({ key: 'rights', tid: Number(rightsTid), name: fr.name, label: `${fr.name} (SHL rights)`, colors: fr.colors ?? null });
+  return out;
+}
+
+/**
+ * The team whose colors a card uses. Active SHL players: their current team (no choices; the
+ * card uses the live team). Otherwise the `?cardTeam=` choice if it's one of the choices, else
+ * the first (retired: most games; SMJHL: the junior team).
  */
 export function pickCardTeam(teams, param) {
   if (!teams.length) return null;
-  const asked = param != null && param !== '' ? Number(param) : NaN;
-  return teams.find((t) => t.tid === asked) ?? teams[0];
+  const asked = param != null && param !== '' ? String(param) : null;
+  return teams.find((t) => t.key === asked) ?? teams[0];
 }

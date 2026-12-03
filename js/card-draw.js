@@ -201,9 +201,9 @@ function drawTpe(ctx, r, d, t) {
 }
 
 function drawTiles(ctx, r, d, t) {
-  const a = sectionFrame(ctx, r, `Percentiles vs position${d.tiles.seasons ? ` · ${d.tiles.seasons}` : ''}`, t);
+  const a = sectionFrame(ctx, r, `Percentiles vs ${d.tiles.unit ? `${d.tiles.unit} ` : ''}position${d.tiles.seasons ? ` · ${d.tiles.seasons}` : ''}`, t);
   const tiles = d.tiles.items.slice(0, 8);
-  if (!tiles.length) { text(ctx, 'Appears after an SHL season', a.x, a.y + 30, { size: 16, color: t.muted }); return; }
+  if (!tiles.length) { text(ctx, d.tiles.empty ?? 'Appears after an SHL season', a.x, a.y + 30, { size: 16, color: t.muted }); return; }
   const cols = 4, rows = Math.ceil(tiles.length / cols), gap = 10;
   const tw = (a.w - gap * (cols - 1)) / cols, th = Math.min(150, (a.h - gap * (rows - 1)) / rows);
   tiles.forEach((tile, i) => {
@@ -256,9 +256,9 @@ function drawTrophies(ctx, r, d, t) {
 }
 
 function drawCareer(ctx, r, d, t) {
-  const a = sectionFrame(ctx, r, 'SHL career', t);
+  const a = sectionFrame(ctx, r, d.career.title ?? 'SHL career', t);
   const items = d.career.items;
-  if (!items.length) { text(ctx, 'No SHL games yet', a.x, a.y + 30, { size: 16, color: t.muted }); return; }
+  if (!items.length) { text(ctx, d.career.empty ?? 'No SHL games yet', a.x, a.y + 30, { size: 16, color: t.muted }); return; }
   const cw = a.w / items.length;
   items.forEach((it, i) => {
     const x = a.x + i * cw;

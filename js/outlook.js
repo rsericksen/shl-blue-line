@@ -414,6 +414,8 @@ async function renderProspect(root, { player, smjhlIndexID, debut }) {
     nhlComps: styleItems.slice(0, 3).map((x) => ({ name: x.name, similarity: x.similarity, outcome: x.outcome, detail: x.detail })),
     playsLike: [],
     shares: latest.shares,
+    jrId: target.id, // the card's SMJHL totals and tiles
+    debut,
   };
   return { draw, summary, labels: L, card };
 }
