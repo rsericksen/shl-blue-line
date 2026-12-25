@@ -2,6 +2,16 @@
   "_notes": "Patch notes shown on whats-new.html and the homepage. Newest first. Write for league members, not developers. Add an entry whenever something user-visible ships.",
   "entries": [
     {
+      "version": "0.23",
+      "date": "2026-12-25",
+      "title": "SMJHL bots left out",
+      "items": [
+        "The SMJHL's filler bot players (\"DET BOT 3\" and the like, added this season for inactive spots) no longer appear on the Leaders page, in SMJHL all-time ranks and milestones, or on share cards.",
+        "Fairer SMJHL percentiles: bots made up about a fifth of this season's qualified skaters, mostly near the bottom, which pushed real players' percentiles up (one forward's points percentile drops from 80 to 71 without them). Season scores, prospect outlooks and junior comps now compare real players only.",
+        "Bots never had player pages, so search was already free of them."
+      ]
+    },
+    {
       "version": "0.22",
       "date": "2026-12-02",
       "title": "Share cards for SMJHL players",

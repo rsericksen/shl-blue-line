@@ -8,7 +8,7 @@
 //   node scripts/build-league-history.mjs [--league 0|1] [--full]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { politeJSON } from './lib/http.mjs';
-import { sameName } from '../js/names.js';
+import { isBotName, sameName } from '../js/names.js';
 import { fromColumns, toColumns } from '../js/history-format.js';
 
 const INDEX = 'https://index.simulationhockey.com/api/v1';
@@ -37,7 +37,10 @@ if (prev && (prev.skaterFields.join() !== SKATER_FIELDS.join() || prev.goalieFie
   console.log('Field layout changed; rebuilding all seasons.');
   prev = null;
 }
-const keep = (rows) => (prev ? rows.filter((r) => r[1] < currentSeason) : []);
+// League filler bots ("DET BOT 3", SMJHL S91+) are never stored: they'd show up in leaders and
+// ranks and skew every real player's percentiles. Rows kept from earlier runs are re-checked.
+const keep = (rows) => (prev ? rows.filter((r) => r[1] < currentSeason && !isBotName(prev.names[r[0]])) : []);
+let bots = 0;
 const have = new Set(prev ? keep(prev.skaters).map((r) => r[1]) : []);
 
 const names = prev ? { ...prev.names } : {};
@@ -67,6 +70,7 @@ for (let season = FIRST_STATS_SEASON; season <= currentSeason; season++) {
   const tpe = new Map([...pr, ...gr].map((r) => [r.id, r.appliedTPE ?? null]));
   for (const r of ps) {
     if (!r.gamesPlayed) continue;
+    if (isBotName(r.name)) { bots++; continue; }
     skaterNames.push(r.name);
     if (!(r.id in names) || season >= (lastSeen.get(r.id) ?? 0)) { names[r.id] = r.name; lastSeen.set(r.id, season); }
     skaters.push([
@@ -79,6 +83,7 @@ for (let season = FIRST_STATS_SEASON; season <= currentSeason; season++) {
   }
   for (const r of gs) {
     if (!r.gamesPlayed) continue;
+    if (isBotName(r.name)) { bots++; continue; }
     goalieNames.push(r.name);
     if (!(r.id in names) || season >= (lastSeen.get(r.id) ?? 0)) { names[r.id] = r.name; lastSeen.set(r.id, season); }
     goalies.push([
@@ -129,6 +134,11 @@ for (const entries of byId.values()) {
   }
 }
 if (reused) console.log(`\nSplit ${reused} earlier careers that shared a reused index ID.`);
+
+if (bots) console.log(`\nLeft out ${bots} league filler bot seasons.`);
+// Names of dropped bots (from older files) aren't needed: keep the table to stored players.
+const usedIds = new Set([...skaters, ...goalies].map((r) => r[0]));
+for (const id of Object.keys(names)) if (!usedIds.has(Number(id)) && isBotName(names[id])) delete names[id];
 
 skaters.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
 goalies.sort((a, b) => a[1] - b[1] || a[0] - b[0]);

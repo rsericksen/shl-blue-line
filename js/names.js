@@ -19,3 +19,13 @@ export function sameName(a, b) {
 export function ownLines(lines, playerName, record) {
   return lines.filter((r) => !(record && r.season < record.startSeason && !sameName(r.name, playerName)));
 }
+
+/**
+ * League filler players (SMJHL S91+): the league fills inactive roster spots with bots named
+ * "<TEAM> BOT" or "<TEAM> BOT <n>" (e.g. "DET BOT 3"). They have no portal page and are left
+ * out of history files, leaders, ranks and percentiles. Uppercase match only, so real names
+ * containing "bot" (Botelho, Sobotka, "Robot") are kept.
+ */
+export function isBotName(name) {
+  return /^[A-Z]{2,4} BOT(?: \d+)?$/.test(String(name ?? '').trim());
+}
